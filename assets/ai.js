@@ -9,7 +9,7 @@ export const AI_PRESETS = [
 ];
 const LABEL = Object.fromEntries(AI_PRESETS);
 const threads = new Map(); // storyId -> { msgs: [{role, content, kind, followups, error}], busy }
-const thread = (id) => { if (!threads.has(id)) threads.set(id, { msgs: [], busy: false }); return threads.get(id); };
+const thread = (id) => { if (!threads.has(id)) threads.set(id, { msgs: [], busy: false, open: false }); return threads.get(id); };
 
 // split the model's text into the visible answer and its follow-up suggestions
 function splitAnswer(text) {
@@ -49,6 +49,9 @@ function msgHTML(m, i, last) {
 
 export function aiPanelHTML(storyId) {
   const t = thread(storyId);
+  // closed by default: the reader reads the summary first, then chooses to go further
+  if (!t.open && !t.msgs.length) return `<section class="ai ai-closed" id="aiBox"><button type="button" class="ai-open" data-act="ai-open">
+    <span class="ai-badge">✦ AQ AI</span><span class="ai-open-t">Go further on this story</span><span class="ai-open-s">Explain in depth · background &amp; history · key terms · ask anything</span><span class="ai-open-go" aria-hidden="true">›</span></button></section>`;
   const used = new Set(t.msgs.filter((m) => m.role === 'user').map((m) => m.kind));
   const chips = AI_PRESETS.filter(([k]) => !used.has(k)).map(([k, l]) => `<button type="button" class="ai-chip" data-act="ai:${k}"${t.busy ? ' disabled' : ''}>${l}</button>`).join('');
   return `<section class="ai" id="aiBox" aria-label="Ask AQ AI about this story">
@@ -109,7 +112,8 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act^="ai"]'); if (!el) return;
   const id = $('#sheetBody')?.dataset.id; if (!id) return;
   const [act, val] = el.dataset.act.split(/:(.*)/s);
-  if (act === 'ai') askAI(id, { kind: val });
+  if (act === 'ai-open') { thread(id).open = true; paint(id); const inp = $('#aiBox input[name=q]'); $('#aiBox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); if (inp && matchMedia('(hover:hover)').matches) inp.focus({ preventScroll: true }); }
+  else if (act === 'ai') askAI(id, { kind: val });
   else if (act === 'ai-q') askAI(id, { kind: 'ask', question: val });
   else if (act === 'ai-jump') { const b = $('#aiBox'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 });
