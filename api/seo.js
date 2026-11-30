@@ -30,19 +30,19 @@ const ORG = {
 };
 const AQSMASH = {
   '@type': 'SportsOrganization', '@id': SITE + '/#aqsmash', name: 'AQ Smash', url: 'https://aqsmash.com/', sameAs: ['https://aqsmash.com/'],
-  sport: ['Badminton', 'Pickleball', 'Tennis'], description: 'Racket sports community, events and retail in Johor Bahru, Malaysia, home of the AmpQuartz Badminton Club.',
+  sport: ['Badminton', 'Pickleball', 'Tennis'], description: 'Racket sports community, events and retail in Johor Bahru, Malaysia: home of the 4,000+ member AmpQuartz Badminton Club and operator of the PRIND flagship and Malaysia\'s first Kumpoo flagship store in Mount Austin.',
   location: { '@type': 'Place', name: 'Mount Austin, Johor Bahru', address: { '@type': 'PostalAddress', addressLocality: 'Johor Bahru', addressRegion: 'Johor', addressCountry: 'MY' } },
 };
 const WA = '60185959588';
 const waLink = (msg) => `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
-const VENUES = ['Austin Sports Hub', 'Tiara Sports', 'Bubble Sports', 'Rally 7'];
+const VENUES = ['Austin Sports Hub', 'Rally 7', 'Bubble Sports'];
 // questions people (and AI assistants) ask; shown on the page and marked up as FAQPage
 const FAQ = {
   about: [
     ['What is The AQ Times?', 'The AQ Times (aqtimes.news) is the free notice board and sports news page of the AQ Smash community in Johor Bahru, Malaysia. It shows official AQ Smash announcements plus badminton, pickleball and tennis news from Johor, Malaysia and Singapore, updated through the day with Johor stories first.'],
     ['Who runs The AQ Times?', 'The AQ Times is published for the AQ Smash community. AQ Smash announcements are written by the AQ Smash team; news items are short summaries with the original outlet credited on each story.'],
     ['How often is The AQ Times updated?', 'News is collected automatically several times an hour. AQ Smash announcements appear the moment the team posts them, and the app shows new stories live without refreshing.'],
-    ['What is AQ Smash?', 'AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia, home of the AmpQuartz Badminton Club, with its flagship at Mount Austin.'],
+    ['What is AQ Smash?', 'AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members), runs the premium PRIND flagship store and Malaysia\'s first Kumpoo flagship store in Mount Austin, and works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players and the community. Its AQ KOL creator team makes content for brands and businesses.'],
     ['How do I join AQ Smash or the AmpQuartz Badminton Club?', 'Message AQ Smash on WhatsApp at +60 18-595 9588. The team will share session times, membership and upcoming events.'],
     ['Can I install The AQ Times as an app?', 'Yes. Open aqtimes.news on your phone and choose "Add to Home Screen" (iPhone) or "Install app" (Android). It works like an app and is free.'],
   ],
@@ -114,7 +114,7 @@ function ctaHref(a) {
 const NAV = [['/', 'Today'], ['/news/badminton', 'Badminton'], ['/news/pickleball', 'Pickleball'], ['/news/tennis', 'Tennis'], ['/updates', 'AQ Smash'], ['/about', 'About']];
 const INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 // every page ends with a way into the community: search visitor -> AQ Smash member
-const joinBox = (msg = 'Hi AQ Smash! I found you on The AQ Times and would like to join.') => `<aside class="seo-join"><b>Play with the AQ Smash community</b><p>Social badminton sessions in Johor Bahru at ${esc(VENUES.join(', '))}, run by the AmpQuartz Badminton Club. Growing into pickleball and tennis too.</p><a class="btn" href="${esc(waLink(msg))}" rel="noopener">Join on WhatsApp</a></aside>`;
+const joinBox = (msg = 'Hi AQ Smash! I found you on The AQ Times and would like to join.') => `<aside class="seo-join"><b>Play with the AQ Smash community</b><p>Join 4,000+ members of the AmpQuartz Badminton Club. Social sessions in Johor Bahru at ${esc(VENUES.join(', '))}. Growing into pickleball and tennis too.</p><a class="btn" href="${esc(waLink(msg))}" rel="noopener">Join on WhatsApp</a></aside>`;
 function page({ title, desc, path, body, json, robots = INDEX, image, type = 'website', published, modified, section }) {
   const url = SITE + path;
   return `<!doctype html>
@@ -333,7 +333,10 @@ async function about() {
     <li><a href="/news/pickleball">Pickleball news</a> and <a href="/news/tennis">tennis news</a> for players in Malaysia and Singapore.</li>
     <li>A short summary and the key points of every story, with the original outlet credited.</li></ul>
     <h2 class="seo-h2">About AQ Smash</h2>
-    <p class="p">AQ Smash is a racket sports community, events and retail brand in Johor Bahru with its flagship at Mount Austin. It is home of the AmpQuartz Badminton Club, which runs social badminton sessions at ${esc(VENUES.join(', '))}, and it is growing into pickleball and tennis.</p>
+    <p class="p">AQ Smash is a racket sports community, events and retail brand in Johor Bahru. It is home of the <b>AmpQuartz Badminton Club</b>, with 4,000+ members and social badminton sessions at ${esc(VENUES.join(', '))}, and it is growing into pickleball and tennis.</p>
+    <ul class="points"><li>Runs the premium <b>PRIND flagship store</b> and <b>Malaysia's first Kumpoo flagship store</b>, both in Mount Austin, Johor Bahru.</li>
+    <li>Works with the <b>Johor Badminton Association (JHBA)</b> and <b>PROTECH</b> to support Johor state players and the badminton community.</li>
+    <li><b>AQ KOL</b>, the AQ Smash creator team, makes content for brands and businesses.</li></ul>
     <p class="p">Contact: WhatsApp <a href="${esc(waLink('Hi AQ Smash! I found you on The AQ Times.'))}" rel="noopener">+60 18-595 9588</a> · Website <a href="https://aqsmash.com/" rel="noopener">aqsmash.com</a></p>`;
   h += faqHtml(FAQ.about.concat(FAQ.badminton.slice(0, 1)), 'Frequently asked questions');
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG, AQSMASH,
@@ -437,7 +440,7 @@ ${list.map((s) => `- [${s.title.replace(/[\[\]]/g, '')}](${storyUrl(s)}) (${spor
 
 ## About AQ Smash
 
-AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia, with its flagship at Mount Austin and home of the AmpQuartz Badminton Club (sessions at ${VENUES.join(', ')}). Join on WhatsApp: +60 18-595 9588. Website: https://aqsmash.com/
+AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members; sessions at ${VENUES.join(', ')}), runs the premium PRIND flagship and Malaysia's first Kumpoo flagship store in Mount Austin, works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players, and its AQ KOL creator team makes content for brands and businesses. Join on WhatsApp: +60 18-595 9588. Website: https://aqsmash.com/
 `;
 }
 
