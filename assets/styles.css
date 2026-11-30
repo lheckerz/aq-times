@@ -292,3 +292,30 @@ a.h{color:inherit;text-decoration:none;display:block}
 .seo-join p{margin:6px 0 12px;font:400 13px/1.5 var(--sans);color:#D3DCE7}
 .seo-join .btn{background:var(--green);color:var(--navy)}
 .muted{color:var(--muted)}
+/* Ask AQ AI */
+.ai-badge{display:inline-block;background:var(--navy);color:#fff;font:italic 900 10px var(--display);letter-spacing:.12em;padding:3px 7px;transform:skewX(-10deg)}
+.ai-jump{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;min-height:44px;padding:8px 12px;border:1.5px solid var(--navy);background:var(--mint);color:var(--navy);font:800 13px var(--sans);text-align:left;cursor:pointer}
+.ai{margin-top:22px;border:2px solid var(--navy);background:#F7FAFD;padding:14px 12px 10px;scroll-margin-top:8px}
+.ai-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ai-title{font:900 14px var(--display);color:var(--navy)}
+.ai-chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.ai-chip{min-height:36px;padding:7px 11px;border:1.5px solid var(--blue);background:#fff;color:var(--blue);border-radius:18px;font:700 12.5px/1.2 var(--sans);text-align:left;cursor:pointer}
+.ai-chip:disabled{opacity:.5}
+.ai-follow .ai-chip{border-color:var(--green-ink);color:var(--green-ink)}
+.ai-thread{display:flex;flex-direction:column;gap:10px}
+.ai-q{align-self:flex-end;max-width:88%}
+.ai-q span{display:inline-block;background:var(--navy);color:#fff;padding:8px 12px;border-radius:14px 14px 2px 14px;font:600 13.5px/1.4 var(--sans)}
+.ai-a{background:#fff;border:1px solid var(--line);border-left:4px solid var(--green);padding:10px 12px;font:400 14.5px/1.58 var(--sans);color:var(--body)}
+.ai-a p{margin:0 0 8px} .ai-a p:last-child{margin-bottom:0}
+.ai-a ul{margin:4px 0 8px;padding-left:18px} .ai-a li{margin:3px 0}
+.ai-a b{color:var(--navy)}
+.ai-a .ai-com{background:var(--mint);color:var(--mint-ink);padding:8px 10px;margin-top:10px}
+.ai-a .ai-com b{color:var(--mint-ink)}
+.ai-err{color:#9B2C2C}
+.ai-cursor{display:inline-block;width:8px;height:15px;background:var(--green);vertical-align:-2px;animation:pulse 1s infinite}
+.ai-form{display:flex;gap:8px;margin-top:10px}
+.ai-form input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1.5px solid var(--navy);font:500 16px var(--sans);background:#fff;color:var(--navy);border-radius:0}
+.ai-form .btn{min-height:44px}
+.ai-note{margin:8px 0 0;font:500 11px/1.4 var(--sans);color:var(--muted)}
+.ai-form .btn{width:auto;flex:0 0 auto;padding:8px 16px}
+.ai-a .ai-com + .ai-com{margin-top:0;padding-top:0}

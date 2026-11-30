@@ -1,5 +1,6 @@
 // The AQ Times — member app
 import { sb, esc, $, BADGES, CATS, AREAS, visibleTo, fmtDateLong, sinceLabel, feedWhen, ctaHref, hasButton, coverHTML, thumbHTML, ICONS, registerSW, timeAgo, dedupeStories, parseSummary, storyPath } from './common.js';
+import { aiPanelHTML } from './ai.js';
 
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
@@ -212,6 +213,7 @@ function storyHTML(s) {
     <span class="sheet-wm" aria-hidden="true"><i>THE</i><b>AQ</b><em>TIMES</em></span><span style="width:64px"></span></header><div class="sheet-body" id="sheetBody">`;
   h += `<div>${chips(s)}</div><h1 id="sheetTitle">${esc(s.title)}</h1>`;
   h += `<div class="byline">${s.source ? `<b>${esc(s.source)}</b><span>·</span>` : ''}<span>${timeAgo(s.news_at || s.published_at || s.created_at)}</span></div>`;
+  h += `<button type="button" class="ai-jump" data-act="ai-jump"><span class="ai-badge">✦ AQ AI</span> Explain this story &amp; ask questions ›</button>`;
   h += img(s);
   h += label('Summary');
   if (lead) h += `<p class="sum">${esc(lead)}</p>` + more.map((p) => `<p class="sum">${esc(p)}</p>`).join('');
@@ -220,6 +222,7 @@ function storyHTML(s) {
   else if (loading) h += label('Key points', 'blue') + '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton" style="width:70%"></div><p class="hint">Preparing the key points…</p>';
   if (!lead && !points.length && !loading) h += '<p class="sum muted">A summary isn’t available for this story yet. Check back shortly.</p>';
   if (s.auto && s.source) h += `<p class="credit">Summary based on reporting by ${esc(s.source)}.</p>`;
+  h += aiPanelHTML(s.id);
   const rel = state.stories.filter((x) => x.id !== s.id && x.cat === s.cat).slice(0, 4);
   if (rel.length) h += label(`More ${(CATS[s.cat] || CATS.bad).name.toLowerCase()} news`, 'navy') + rel.map((x) => `<article class="story">${chips(x)}${headline(x)}${srcLine(x)}</article>`).join('');
   return h + '<button type="button" class="btn ghost sm" style="margin-top:16px" data-act="close-story">Back to The AQ Times</button><div style="height:calc(24px + var(--safe-b))"></div></div>';

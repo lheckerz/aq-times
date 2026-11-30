@@ -116,6 +116,9 @@
     "api/seo.js": {
       "includeFiles": "shell.html",
       "maxDuration": 15
+    },
+    "api/ask.js": {
+      "maxDuration": 60
     }
   }
 }
