@@ -7,7 +7,9 @@ const { SYSTEM, PRESETS, storyContext } = require('./_lib/ai-prompt.js');
 
 const DB = 'https://phucvubabltiicbyynxj.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_xKWRbMXn5vKRTHiN0g8HkQ_SiP2bZjM';
-const MODEL = process.env.AQ_AI_MODEL || 'anthropic/claude-haiku-5.5';
+// Best first. If the team's AI Gateway plan doesn't include a model (e.g. free credit only), the next one is tried.
+const MODELS = (process.env.AQ_AI_MODELS || 'anthropic/claude-haiku-5.5,anthropic/claude-haiku-4.5,google/gemini-3.8-flash,google/gemini-3.5-flash-lite,google/gemini-3.1-flash-lite,google/gemini-2.5-flash-lite,deepseek/deepseek-v4-flash').split(',').map((m) => m.trim()).filter(Boolean);
+let workingModel = null; // remembered while this server instance is warm
 const SPORT = { bad: 'Badminton', pickleball: 'Pickleball', tennis: 'Tennis' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const day = (d) => new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', year: 'numeric' });
@@ -75,17 +77,23 @@ module.exports = async (req, res) => {
   }, (related || []).map((r) => `${r.title}${r.source ? ` (${r.source})` : ''}`));
   const messages = [{ role: 'system', content: `${SYSTEM}\n\n${ctx}\n\nToday is ${day(Date.now())}.` }, ...history, { role: 'user', content: question }];
 
-  let up;
-  try {
-    up = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, messages, stream: true, max_tokens: 900, temperature: 0.4 }),
-    });
-  } catch { res.statusCode = 503; return res.end('AQ AI could not answer right now. Please try again in a moment.'); }
-  if (!up.ok || !up.body) {
-    const detail = await up.text().catch(() => '');
-    console.error('ai gateway', up.status, detail);
+  let up, detail = '';
+  const order = workingModel ? [workingModel, ...MODELS.filter((m) => m !== workingModel)] : MODELS;
+  for (const model of order) {
+    try {
+      up = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, messages, stream: true, max_tokens: 1500, temperature: 0.4 }),
+      });
+    } catch { up = null; continue; }
+    if (up.ok && up.body) { if (workingModel !== model) console.log('ai model', model); workingModel = model; res.setHeader('X-AQ-Model', model); break; }
+    detail = await up.text().catch(() => '');
+    // try the next model only when this one isn't available on the plan or provider; other errors stop here
+    if (!/RestrictedModelsError|no_providers_available|not have access|model_not_found|not found/i.test(detail)) break;
+  }
+  if (!up || !up.ok || !up.body) {
+    console.error('ai gateway', up && up.status, detail.slice(0, 600));
     res.statusCode = 503;
     return res.end(/customer_verification|credit card/i.test(detail) ? 'AQ AI is getting ready and will be switched on very soon. The summary and key points above have the main facts for now.' : 'AQ AI could not answer right now. Please try again in a moment.');
   }
