@@ -9,7 +9,7 @@ const DB = 'https://phucvubabltiicbyynxj.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_xKWRbMXn5vKRTHiN0g8HkQ_SiP2bZjM';
 // Best first. If the team's AI Gateway plan doesn't include a model (e.g. free credit only), the next one is tried.
 const MODELS = (process.env.AQ_AI_MODELS || 'anthropic/claude-haiku-5.5,anthropic/claude-haiku-4.5,google/gemini-3.8-flash,google/gemini-3.5-flash-lite,google/gemini-3.1-flash-lite,google/gemini-2.5-flash-lite,deepseek/deepseek-v4-flash').split(',').map((m) => m.trim()).filter(Boolean);
-let workingModel = null; // remembered while this server instance is warm
+const blocked = new Map(); // model -> time it was refused; re-tried after 10 minutes so a credit top-up is picked up quickly
 const SPORT = { bad: 'Badminton', pickleball: 'Pickleball', tennis: 'Tennis' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const day = (d) => new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', year: 'numeric' });
@@ -78,7 +78,7 @@ module.exports = async (req, res) => {
   const messages = [{ role: 'system', content: `${SYSTEM}\n\n${ctx}\n\nToday is ${day(Date.now())}.` }, ...history, { role: 'user', content: question }];
 
   let up, detail = '';
-  const order = workingModel ? [workingModel, ...MODELS.filter((m) => m !== workingModel)] : MODELS;
+  const order = MODELS.filter((m) => !(blocked.get(m) > Date.now() - 10 * 60e3));
   for (const model of order) {
     try {
       up = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
@@ -87,10 +87,11 @@ module.exports = async (req, res) => {
         body: JSON.stringify({ model, messages, stream: true, max_tokens: 1500, temperature: 0.4 }),
       });
     } catch { up = null; continue; }
-    if (up.ok && up.body) { if (workingModel !== model) console.log('ai model', model); workingModel = model; res.setHeader('X-AQ-Model', model); break; }
+    if (up.ok && up.body) { res.setHeader('X-AQ-Model', model); break; }
     detail = await up.text().catch(() => '');
     // try the next model only when this one isn't available on the plan or provider; other errors stop here
     if (!/RestrictedModelsError|no_providers_available|not have access|model_not_found|not found/i.test(detail)) break;
+    blocked.set(model, Date.now());
   }
   if (!up || !up.ok || !up.body) {
     console.error('ai gateway', up && up.status, detail.slice(0, 600));
