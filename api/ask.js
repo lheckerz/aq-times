@@ -82,10 +82,12 @@ module.exports = async (req, res) => {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: MODEL, messages, stream: true, max_tokens: 900, temperature: 0.4 }),
     });
-  } catch { return res.end('Sorry, AQ AI could not answer right now. Please try again.'); }
+  } catch { res.statusCode = 503; return res.end('AQ AI could not answer right now. Please try again in a moment.'); }
   if (!up.ok || !up.body) {
-    console.error('ai gateway', up.status, await up.text().catch(() => ''));
-    return res.end('Sorry, AQ AI could not answer right now. Please try again.');
+    const detail = await up.text().catch(() => '');
+    console.error('ai gateway', up.status, detail);
+    res.statusCode = 503;
+    return res.end(/customer_verification|credit card/i.test(detail) ? 'AQ AI is getting ready and will be switched on very soon. The summary and key points above have the main facts for now.' : 'AQ AI could not answer right now. Please try again in a moment.');
   }
 
   let full = '', buf = '';

@@ -42,7 +42,7 @@ function msgHTML(m, i, last) {
   if (m.role === 'user') return `<div class="ai-q"><span>${esc(m.kind && m.kind !== 'ask' ? LABEL[m.kind] : m.content)}</span></div>`;
   const { body, followups } = splitAnswer(m.content || '');
   const typing = last && !m.done;
-  let h = `<div class="ai-a" data-i="${i}"><div class="ai-text">${m.error ? `<p class="ai-err">${esc(m.content)}</p>` : body ? md(body) : ''}${typing ? '<span class="ai-cursor" aria-hidden="true"></span>' : ''}</div>`;
+  let h = `<div class="ai-a${m.error ? ' is-err' : ''}" data-i="${i}"><div class="ai-text">${m.error ? `<p class="ai-err">${esc(m.content)}</p>` : body ? md(body) : ''}${typing ? '<span class="ai-cursor" aria-hidden="true"></span>' : ''}</div>`;
   if (m.done && !m.error && followups.length) h += `<div class="ai-chips ai-follow">${followups.map((q) => `<button type="button" class="ai-chip" data-act="ai-q:${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
   return h + '</div>';
 }
@@ -52,7 +52,8 @@ export function aiPanelHTML(storyId) {
   // closed by default: the reader reads the summary first, then chooses to go further
   if (!t.open && !t.msgs.length) return `<section class="ai ai-closed" id="aiBox"><button type="button" class="ai-open" data-act="ai-open">
     <span class="ai-badge">✦ AQ AI</span><span class="ai-open-t">Go further on this story</span><span class="ai-open-s">Explain in depth · background &amp; history · key terms · ask anything</span><span class="ai-open-go" aria-hidden="true">›</span></button></section>`;
-  const used = new Set(t.msgs.filter((m) => m.role === 'user').map((m) => m.kind));
+  // a preset counts as used only if it got a real answer (failed ones can be tapped again)
+  const used = new Set(t.msgs.filter((m, i) => m.role === 'user' && t.msgs[i + 1] && !t.msgs[i + 1].error).map((m) => m.kind));
   const chips = AI_PRESETS.filter(([k]) => !used.has(k)).map(([k, l]) => `<button type="button" class="ai-chip" data-act="ai:${k}"${t.busy ? ' disabled' : ''}>${l}</button>`).join('');
   return `<section class="ai" id="aiBox" aria-label="Ask AQ AI about this story">
     <div class="ai-head"><span class="ai-badge">✦ AQ AI</span><span class="ai-title">Explain this story &amp; ask anything</span></div>
