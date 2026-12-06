@@ -3,7 +3,7 @@
 // Streams plain text back. Uses Vercel AI Gateway (signed in with the deployment's OIDC token).
 // Limits and logging live in Supabase (ai_gate): 30 fresh answers per reader per hour, 3,000 a day overall.
 const { createHash } = require('node:crypto');
-const { SYSTEM, PRESETS, storyContext } = require('./_lib/ai-prompt.js');
+const { SYSTEM, PRESETS, storyContext, SHARE_SYSTEM } = require('./_lib/ai-prompt.js');
 
 const DB = 'https://phucvubabltiicbyynxj.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_xKWRbMXn5vKRTHiN0g8HkQ_SiP2bZjM';
@@ -34,19 +34,62 @@ const MSG = {
   denied: 'AQ AI is not available right now.',
 };
 
+// one non-streaming call with the same model fallback as answers
+async function complete(messages, max_tokens) {
+  const token = process.env.AI_GATEWAY_API_KEY || currentOidc || process.env.VERCEL_OIDC_TOKEN;
+  let detail = '';
+  for (const model of MODELS.filter((m) => !(blocked.get(m) > Date.now() - 10 * 60e3))) {
+    let r;
+    try {
+      r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, messages, max_tokens, temperature: 0.5 }) });
+    } catch { continue; }
+    if (r.ok) { const j = await r.json().catch(() => null); const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content; if (t) return t; continue; }
+    detail = await r.text().catch(() => '');
+    if (!/RestrictedModelsError|no_providers_available|not have access|model_not_found|not found/i.test(detail)) break;
+    blocked.set(model, Date.now());
+  }
+  console.error('ai share', detail.slice(0, 300));
+  return '';
+}
+let currentOidc = '';
+
+const clip = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t; };
+function parseShare(text) {
+  try {
+    const m = /\{[\s\S]*\}/.exec(text || ''); if (!m) return null;
+    const j = JSON.parse(m[0]);
+    const points = (Array.isArray(j.points) ? j.points : []).map((p) => clip(p, 160)).filter((p) => p.length > 8).slice(0, 3);
+    const hook = clip(j.hook, 110), club = clip(j.club, 220);
+    return hook && points.length ? { hook, points, club } : null;
+  } catch { return null; }
+}
+
+async function share(res, story, gate, ipHash) {
+  const sendJson = (o) => { res.statusCode = 200; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(o)); };
+  if (gate.cached) { const c = parseShare(gate.cached); if (c) return sendJson({ ...c, cached: true }); }
+  const ctx = storyContext({ title: story.title, sport: SPORT[story.cat] || 'Badminton', is_johor: story.is_johor, source: story.source,
+    date: day(story.news_at || story.created_at), summary: story.summary });
+  const out = parseShare(await complete([{ role: 'system', content: `${SHARE_SYSTEM}\n\n${ctx}` }, { role: 'user', content: 'Write the share message as JSON.' }], 600));
+  if (!out) { res.statusCode = 503; res.setHeader('Content-Type', 'application/json'); return res.end('{"error":"unavailable"}'); }
+  try { await rest('rpc/ai_cache_put', { method: 'POST', body: JSON.stringify({ p_secret: process.env.AQ_AI_SECRET || '', p_story: story.id, p_kind: 'share', p_answer: JSON.stringify(out) }) }); } catch {}
+  return sendJson(out);
+}
+
 module.exports = async (req, res) => {
+  currentOidc = req.headers['x-vercel-oidc-token'] || '';
   const fail = (code, text) => { res.statusCode = code; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(text); };
   if (req.method !== 'POST') return fail(405, 'Use POST');
   let body;
   try { body = await readBody(req); } catch { return fail(400, 'Bad request'); }
   const id = String(body.story_id || '');
-  const kind = PRESETS[body.kind] ? body.kind : 'ask';
-  const question = kind === 'ask' ? String(body.question || '').replace(/\s+/g, ' ').trim().slice(0, 400) : PRESETS[kind];
+  const kind = PRESETS[body.kind] ? body.kind : body.kind === 'share' ? 'share' : 'ask';
+  const question = kind === 'ask' ? String(body.question || '').replace(/\s+/g, ' ').trim().slice(0, 400) : kind === 'share' ? 'Write the share message.' : PRESETS[kind];
   if (!UUID.test(id) || !question) return fail(400, 'Bad request');
   const history = (Array.isArray(body.history) ? body.history : []).slice(-6)
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
     .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
-  const fresh = kind === 'ask' || history.length > 0; // presets with no history are cacheable
+  const fresh = kind === 'ask' || (kind !== 'share' && history.length > 0); // presets with no history, and share messages, are cacheable
 
   let story, related;
   try {
@@ -62,6 +105,7 @@ module.exports = async (req, res) => {
     gate = await rest('rpc/ai_gate', { method: 'POST', body: JSON.stringify({ p_secret: process.env.AQ_AI_SECRET || '', p_ip: ipHash, p_story: id, p_kind: fresh ? 'ask' : kind, p_question: question }) });
   } catch { return fail(503, 'AQ AI is not available right now. Please try again shortly.'); }
   if (!gate || !gate.ok) return fail(429, MSG[gate && gate.reason] || MSG.denied);
+  if (kind === 'share') return share(res, story, gate, ipHash);
 
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');

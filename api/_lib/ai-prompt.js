@@ -66,4 +66,17 @@ function storyContext(s, related = []) {
   ].filter(Boolean).join('\n');
 }
 
-module.exports = { SYSTEM, PRESETS, storyContext };
+// Share snippets for WhatsApp / Telegram, written as the AmpQuartz Badminton Club.
+const SHARE_SYSTEM = `You write the WhatsApp and Telegram share message for a news story on The AQ Times, posted on behalf of the AmpQuartz Badminton Club (ABC) community in Johor Bahru.
+
+Return ONLY a JSON object, no other text:
+{"hook": "...", "points": ["...", "...", "..."], "club": "..."}
+
+- hook: a punchy, scroll-stopping headline of at most 12 words. Start with one fitting emoji. It must be true to the story: no exaggeration, no clickbait claims.
+- points: 2 or 3 direct, factual points from the story summary, each at most 18 words. Only facts given in the summary. Lead with the most important fact.
+- club: one sentence (at most 28 words) from the AmpQuartz Badminton Club's point of view: proud of Malaysian and Johor badminton, supportive of BAM, the Johor Badminton Association (JHBA) and our players, and connecting the story to our community. Do not claim any plan, partnership or statement beyond the FACTS list.
+- Write in the same language as the headline (English by default; Bahasa Malaysia if the headline is in Malay).
+- Never invent scores, names, dates or quotes. If the summary is thin, write fewer points.
+${FACTS}`;
+
+module.exports = { SYSTEM, PRESETS, storyContext, SHARE_SYSTEM };

@@ -1,6 +1,7 @@
 // The AQ Times — member app
 import { sb, esc, $, BADGES, CATS, AREAS, visibleTo, fmtDateLong, sinceLabel, feedWhen, ctaHref, hasButton, coverHTML, thumbHTML, ICONS, registerSW, timeAgo, dedupeStories, parseSummary, storyPath } from './common.js';
 import { aiPanelHTML } from './ai.js';
+import { shareBarHTML, prefetchShare, doShare } from './share.js';
 
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
@@ -221,6 +222,7 @@ function storyHTML(s) {
   else if (loading) h += label('Key points', 'blue') + '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton" style="width:70%"></div><p class="hint">Preparing the key points…</p>';
   if (!lead && !points.length && !loading) h += '<p class="sum muted">A summary isn’t available for this story yet. Check back shortly.</p>';
   if (s.auto && s.source) h += `<p class="credit">Summary based on reporting by ${esc(s.source)}.</p>`;
+  h += shareBarHTML(s);
   // AI comes after the summary: only once the summary and key points have finished loading
   if (!loading) h += aiPanelHTML(s.id);
   const rel = state.stories.filter((x) => x.id !== s.id && x.cat === s.cat).slice(0, 4);
@@ -237,6 +239,7 @@ function renderSheet() {
   el.innerHTML = storyHTML(s);
   el.hidden = false;
   const body = $('#sheetBody'); body.dataset.id = s.id; body.scrollTop = top;
+  if (parseSummary(s.summary).lead) prefetchShare(s.id);
 }
 
 async function openStory(id, push = true) {
@@ -281,6 +284,7 @@ document.addEventListener('click', (e) => {
   const [act, val] = el.dataset.act.split(/:(.*)/s);
   if (act === 'story') { e.preventDefault(); openStory(val); return; }
   if (act === 'close-story') { closeStory(); return; }
+  if (act === 'share') { const st = state.story && findStory(state.story); if (st) doShare(st, val); return; }
   if (act === 'tab') { state.tab = val; render(); $('#scroll').scrollTop = 0; }
   else if (act === 'open') {
     state.open[val] = !state.open[val];

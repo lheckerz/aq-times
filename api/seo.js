@@ -285,6 +285,18 @@ async function updateOne(slug) {
 }
 
 const UUID = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const SPORT_EMOJI = { bad: '🏸', pickleball: '🏓', tennis: '🎾' };
+const clipText = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t; };
+// WhatsApp / Telegram share links, written as the AmpQuartz Badminton Club, pointing back to this article
+function shareLinks(s, d) {
+  const url = (src) => `${storyUrl(s)}?utm_source=${src}&utm_medium=social&utm_campaign=aq_share`;
+  const text = (bold) => [bold ? `*${d.hook}*` : d.hook, '', ...d.points.map((p) => `• ${p}`), ...(d.club ? ['', `💚 ${bold ? '*AmpQuartz Badminton Club:*' : 'AmpQuartz Badminton Club:'} ${d.club}`] : [])].join('\n');
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${text(true)}\n\nRead the full story 👉 ${url('whatsapp')}`)}`;
+  const tg = `https://t.me/share/url?url=${encodeURIComponent(url('telegram'))}&text=${encodeURIComponent(text(false))}`;
+  return `<div class="share" aria-label="Share this story"><span class="share-l">Share</span>
+    <a class="share-b wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>
+    <a class="share-b tg" href="${esc(tg)}" target="_blank" rel="noopener">Telegram</a></div>`;
+}
 async function storyOne(sport, slug) {
   const id = (UUID.exec(slug || '') || [])[1];
   if (!id) return null;
@@ -292,11 +304,16 @@ async function storyOne(sport, slug) {
   if (!s) return null;
   const path = storyPath(s);
   if (`/news/${sport}/${slug}` !== path) return { redirect: path };
-  const related = (await stories(s.cat, 14)).filter((x) => x.id !== s.id).slice(0, 6);
+  const [relList, shareRows] = await Promise.all([stories(s.cat, 14), db(`story_ai?select=answer&story_id=eq.${s.id}&kind=eq.share`).catch(() => [])]);
+  const related = relList.filter((x) => x.id !== s.id).slice(0, 6);
+  let snip = null; try { snip = shareRows[0] && JSON.parse(shareRows[0].answer); } catch {}
   const l = lead(s.summary), pts = points(s.summary), more = paras(s.summary).slice(1);
   const name = sportName(s.cat), at = s.news_at || s.created_at;
   const img = s.image_url && /^https:\/\//.test(s.image_url) ? s.image_url : '';
-  const desc = l ? firstSentence(l, 155) : `${name} news: ${s.title}. Summary and key points on The AQ Times.`;
+  const desc = snip && snip.hook ? clipText(`${snip.hook.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')} ${snip.points && snip.points[0] ? '· ' + snip.points[0] : ''}`, 190)
+    : l ? firstSentence(l, 155) : `${name} news: ${s.title}. Summary and key points on The AQ Times.`;
+  const shareData = snip && snip.hook ? snip : { hook: `${SPORT_EMOJI[s.cat] || '🏸'} ${s.title}`, points: (pts.length ? pts : l ? [l] : []).slice(0, 3).map((p) => clipText(p, 150)),
+    club: 'Shared by the AmpQuartz Badminton Club community in Johor Bahru. Follow Malaysian and Johor badminton with us on The AQ Times.' };
   let h = `<article class="seo-article"><span class="chip-row"><span class="ctag">${esc(name.toUpperCase())}</span>${s.is_johor ? '<span class="jb">JOHOR</span>' : ''}</span>
     <h1 class="seo-h1">${esc(s.title)}</h1>
     <div class="byline">${s.source ? `<b>${esc(s.source)}</b><span>·</span>` : ''}<time datetime="${esc(iso(at))}">${esc(day(at))}</time></div>
@@ -305,6 +322,7 @@ async function storyOne(sport, slug) {
     ${l ? `<p class="sum">${esc(l)}</p>` + more.map((p) => `<p class="sum">${esc(p)}</p>`).join('') : '<p class="sum">A summary for this story is being prepared. Open it in the app for the latest.</p>'}
     ${pts.length ? `<h2 class="seo-h2">Key points</h2><ul class="points">${pts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
     ${s.source && l ? `<p class="credit">Summary by The AQ Times based on reporting by ${esc(s.source)}, ${esc(day(at))}.</p>` : ''}
+    ${shareLinks(s, shareData)}
     <p style="margin-top:14px"><a class="btn sm" href="/#story-${esc(s.id)}">✦ Ask AQ AI about this story</a></p></article>`;
   if (related.length) h += `<h2 class="seo-h2" style="margin-top:22px">More ${esc(name.toLowerCase())} news</h2>` + related.map((x) => storyItem(x)).join('');
   h += `<p class="hint" style="margin-top:12px"><a href="/news/${sportSlug(s.cat)}">← All ${esc(name.toLowerCase())} news</a></p>`;
