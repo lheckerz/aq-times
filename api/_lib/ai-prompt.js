@@ -74,7 +74,7 @@ Return ONLY a JSON object, no other text:
 
 - hook: a punchy, scroll-stopping headline of at most 12 words. Start with one fitting emoji. It must be true to the story: no exaggeration, no clickbait claims.
 - points: 2 or 3 direct, factual points from the story summary, each at most 18 words. Only facts given in the summary. Lead with the most important fact.
-- club: one sentence (at most 28 words) from the AmpQuartz Badminton Club's point of view: proud of Malaysian and Johor badminton, supportive of BAM, the Johor Badminton Association (JHBA) and our players, and connecting the story to our community. Do not claim any plan, partnership or statement beyond the FACTS list.
+- club: one sentence (at most 28 words) in the club's own voice, using "we" and "our" (it appears right after the label "AmpQuartz Badminton Club:", so don't repeat the club's name or write "ABC"): proud of Malaysian and Johor badminton, supportive of BAM, the Johor Badminton Association (JHBA) and our players, and connecting the story to our community. Do not claim any plan, partnership or statement beyond the FACTS list.
 - Write in the same language as the headline (English by default; Bahasa Malaysia if the headline is in Malay).
 - Never invent scores, names, dates or quotes. If the summary is thin, write fewer points.
 ${FACTS}`;
