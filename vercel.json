@@ -69,6 +69,14 @@
       "destination": "/api/seo?page=news&sport=:sport"
     },
     {
+      "source": "/tournaments",
+      "destination": "/api/seo?page=tournaments"
+    },
+    {
+      "source": "/tournaments/:slug",
+      "destination": "/api/seo?page=event&slug=:slug"
+    },
+    {
       "source": "/about",
       "destination": "/api/seo?page=about"
     },
@@ -119,6 +127,15 @@
     },
     "api/ask.js": {
       "maxDuration": 60
+    },
+    "api/crawl-events.js": {
+      "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/crawl-events",
+      "schedule": "17 22 * * *"
+    }
+  ]
 }

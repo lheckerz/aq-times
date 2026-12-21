@@ -112,7 +112,7 @@ function ctaHref(a) {
 }
 
 // ---------- page shell for the standalone pages ----------
-const NAV = [['/', 'Today'], ['/news/badminton', 'Badminton'], ['/news/pickleball', 'Pickleball'], ['/news/tennis', 'Tennis'], ['/updates', 'AQ Smash'], ['/about', 'About']];
+const NAV = [['/', 'Today'], ['/news/badminton', 'Badminton'], ['/news/pickleball', 'Pickleball'], ['/news/tennis', 'Tennis'], ['/tournaments', 'Tournaments'], ['/updates', 'AQ Smash'], ['/about', 'About']];
 const INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 // every page ends with a way into the community: search visitor -> AQ Smash member
 const joinBox = () => `<aside class="seo-join"><b>Play with the AQ Smash community</b><p>Join 4,000+ members of the AmpQuartz Badminton Club. Social sessions in Johor Bahru at ${esc(VENUES.join(', '))}. Growing into pickleball and tennis too.</p><a class="btn" href="${COMMUNITY}" rel="noopener">Join our WhatsApp community</a></aside>`;
@@ -175,7 +175,7 @@ ${(json || []).map(ld).join('\n')}
     <div class="pad">${body}${joinBox()}</div>
     <footer class="seo-foot">
       <p><b>The AQ Times</b> is the notice board and sports news page of the AQ Smash community in Johor Bahru, Malaysia. News updates automatically through the day; AQ Smash announcements are posted by the AQ Smash team.</p>
-      <p><a href="/">Open the app</a> · <a href="/updates">AQ Smash updates</a> · <a href="/news">All sports news</a> · <a href="/about">About &amp; FAQ</a> · <a href="/feed.xml">RSS</a></p>
+      <p><a href="/">Open the app</a> · <a href="/updates">AQ Smash updates</a> · <a href="/news">All sports news</a> · <a href="/tournaments">Tournaments</a> · <a href="/about">About &amp; FAQ</a> · <a href="/feed.xml">RSS</a></p>
     </footer>
   </main>
 </div>
@@ -388,7 +388,7 @@ ${list.filter(indexable).map((s) => `### ${s.title}\n\nURL: ${storyUrl(s)}\nSpor
 }
 
 async function sitemap() {
-  const [ups, all] = await Promise.all([updates(200), stories(null, 600)]);
+  const [ups, all, evs] = await Promise.all([updates(200), stories(null, 600), eventsList(500).catch(() => [])]);
   const latest = all;
   const now = new Date().toISOString();
   const newsMod = latest[0] ? new Date(latest[0].news_at).toISOString() : now;
@@ -399,6 +399,8 @@ async function sitemap() {
     [SITE + '/updates', ups[0] ? new Date(ups[0].updated_at || ups[0].created_at).toISOString() : now, 'daily', '0.8'],
     ...ups.map((a) => [updateUrl(a), new Date(a.updated_at || a.created_at).toISOString(), 'weekly', '0.7']),
     [SITE + '/about', '2026-11-23T00:00:00.000Z', 'monthly', '0.6'],
+    [SITE + '/tournaments', evs[0] ? iso(evs.reduce((m, e) => (e.updated_at > m ? e.updated_at : m), evs[0].updated_at)) : now, 'daily', '0.9'],
+    ...evs.map((e) => [SITE + evPath(e), iso(e.updated_at || e.created_at), 'weekly', '0.7']),
     ...all.filter(indexable).map((s) => [storyUrl(s), iso(s.news_at || s.created_at), 'weekly', '0.6']),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, m, f, p]) => `  <url><loc>${xml(u)}</loc><lastmod>${m}</lastmod><changefreq>${f}</changefreq><priority>${p}</priority></url>`).join('\n')}\n</urlset>\n`;
@@ -444,6 +446,7 @@ async function llms() {
 - [Badminton news](${SITE}/news/badminton): Johor, Malaysia and Singapore badminton
 - [Pickleball news](${SITE}/news/pickleball): Johor, Malaysia and Singapore pickleball
 - [Tennis news](${SITE}/news/tennis): tennis for Malaysian and Singaporean fans
+- [Tournaments & Events](${SITE}/tournaments): upcoming badminton, pickleball and tennis tournaments in Johor, Malaysia, Singapore and beyond, with official registration links
 - [AQ Smash updates](${SITE}/updates): official announcements from AQ Smash
 - [About and FAQ](${SITE}/about): what The AQ Times and AQ Smash are, how to join
 - [Full text for AI assistants](${SITE}/llms-full.txt): every recent summary, key points and FAQ in one file
@@ -458,10 +461,96 @@ ${ups.map((a) => `- [${a.title.replace(/[\[\]]/g, '')}](${updateUrl(a)}) (${day(
 
 ${list.map((s) => `- [${s.title.replace(/[\[\]]/g, '')}](${storyUrl(s)}) (${sportName(s.cat)}, ${s.source || 'News'}, ${day(s.news_at || s.created_at)})`).join('\n')}
 
+## Sponsorship
+
+Brands can sponsor Johor athletes, clubs and tournaments through AQ Smash: WhatsApp +60 18-595 9588 or the Sponsor buttons at ${SITE}/tournaments.
+
 ## About AQ Smash
 
 AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members; sessions at ${VENUES.join(', ')}), runs the premium PRIND flagship and Malaysia's first Kumpoo flagship store in Mount Austin, works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players, and its AQ KOL creator team makes content for brands and businesses. Join the WhatsApp community: https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy · Enquiries: WhatsApp +60 18-595 9588. Website: https://aqsmash.com/
 `;
+}
+
+// ---------- tournaments & events ----------
+const COUNTRY = { MY: 'Malaysia', SG: 'Singapore', ID: 'Indonesia', TH: 'Thailand', VN: 'Vietnam', PH: 'Philippines', BN: 'Brunei', KH: 'Cambodia', LA: 'Laos', MM: 'Myanmar', TL: 'Timor-Leste', CN: 'China', HK: 'Hong Kong', TW: 'Taiwan', JP: 'Japan', KR: 'South Korea', IN: 'India', AU: 'Australia', NZ: 'New Zealand', GB: 'England', FR: 'France', DK: 'Denmark', DE: 'Germany', CA: 'Canada', US: 'USA', AE: 'UAE' };
+const SEA = ['MY', 'SG', 'ID', 'TH', 'VN', 'PH', 'BN', 'KH', 'LA', 'MM', 'TL'];
+const JOHOR_RE = /johor|skudai|kulai|masai|pasir gudang|iskandar|nusajaya|gelang patah|batu pahat|muar|kluang|segamat|pontian|kota tinggi|mersing|senai|tebrau|mount austin/i;
+const EV_SPORT = { badminton: 'Badminton', pickleball: 'Pickleball', tennis: 'Tennis', multi: 'Multi-sport' };
+const EV_LEVEL = { community: 'Open / community', state: 'State', national: 'National', international: 'International', world: 'World Tour / major' };
+const evJohor = (e) => e.country === 'MY' && (JOHOR_RE.test(e.state || '') || JOHOR_RE.test(e.city || '') || JOHOR_RE.test(e.venue || ''));
+const evPath = (e) => `/tournaments/${slugify(e.title).replace(/^update$/, 'event')}-${e.id}`;
+const evPlace = (e) => [e.venue && e.venue !== e.city ? e.venue : '', e.city, e.state && e.state !== e.city ? e.state : '', COUNTRY[e.country] || e.country].filter(Boolean).join(', ');
+const evDate = (d) => new Date(d + 'T00:00:00+08:00').toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' });
+const evRange = (e) => !e.end_date || e.end_date === e.start_date ? evDate(e.start_date) : `${evDate(e.start_date)} to ${evDate(e.end_date)}`;
+const okUrl = (u) => /^https?:\/\//i.test(String(u || '')) ? u : '';
+const myToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+async function eventsList(limit = 300) {
+  const t = myToday();
+  return db(`events?select=*&status=eq.published&or=(end_date.gte.${t},and(end_date.is.null,start_date.gte.${t}))&order=start_date.asc&limit=${limit}`);
+}
+function sponsorHtml(settings = {}) {
+  const num = String(settings.sponsor_whatsapp || WA).replace(/[^\d]/g, '');
+  const who = settings.sponsor_contact_name || 'Audrey';
+  const msg = (what) => `https://wa.me/${num}?text=${encodeURIComponent(`Hi ${who}, I found AQ Smash on The AQ Times and I'm interested in sponsoring ${what}.\n\nBrand / company:\nBudget or idea:\nBest time to talk:`)}`;
+  return `<aside class="sponsor"><div class="sp-k">FOR BRANDS &amp; BUSINESSES</div><h2 style="margin:6px 0;font:900 18px/1.2 var(--display);color:#fff">Sponsor Johor's athletes, clubs &amp; tournaments</h2><p>AQ Smash connects sponsors with 4,000+ AmpQuartz Badminton Club members, Johor state players (with JHBA and PROTECH), community tournaments and AQ KOL creators. Talk to ${esc(who)} on WhatsApp.</p><div class="sp-b"><a class="btn sm" href="${esc(msg('an athlete'))}" rel="noopener">Sponsor an athlete</a><a class="btn sm" href="${esc(msg('a club or community'))}" rel="noopener">Sponsor a club</a><a class="btn sm" href="${esc(msg('a tournament'))}" rel="noopener">Sponsor a tournament</a></div></aside>`;
+}
+const listYoursHtml = () => `<aside class="list-yours"><b>Organising a tournament?</b><span>List it free on The AQ Times and reach players across Johor and Malaysia.</span><a class="btn ghost sm" rel="noopener" href="${esc(waLink('Hi AQ Smash, please list our tournament on The AQ Times.\n\nName:\nSport:\nDate:\nVenue / city:\nRegistration link:\nContact:'))}">Send us the details</a></aside>`;
+async function settingsMap() { try { const r = await db('settings?select=key,value&key=in.(sponsor_whatsapp,sponsor_contact_name)'); return Object.fromEntries(r.map((x) => [x.key, x.value])); } catch { return {}; } }
+const evItem = (e) => `<article class="ev"><div class="ev-date"><b>${Number(e.start_date.slice(8, 10))}</b><span>${['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][Number(e.start_date.slice(5, 7)) - 1]}</span></div><div class="ev-body"><span class="chip-row"><span class="ctag">${esc((EV_SPORT[e.sport] || 'Badminton').toUpperCase())}</span>${evJohor(e) ? '<span class="jb">JOHOR</span>' : ''}</span><a class="h" href="${esc(evPath(e))}"><h3>${esc(e.title)}</h3></a><div class="ev-meta">${esc(evRange(e))} · ${esc(evPlace(e))}</div></div></article>`;
+const sportsEventLd = (e) => {
+  const o = { '@type': 'SportsEvent', '@id': SITE + evPath(e), name: e.title, url: SITE + evPath(e), sport: EV_SPORT[e.sport] || 'Badminton', startDate: e.start_date, endDate: e.end_date || e.start_date,
+    eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: { '@type': 'Place', name: e.venue || e.city || COUNTRY[e.country] || e.country, address: { '@type': 'PostalAddress', addressLocality: e.city || undefined, addressRegion: e.state || undefined, addressCountry: e.country } },
+    description: e.description || `${EV_SPORT[e.sport] || 'Badminton'} tournament in ${evPlace(e)}.` };
+  if (e.organizer) o.organizer = { '@type': 'Organization', name: e.organizer };
+  const reg = okUrl(e.reg_url);
+  if (reg) o.offers = { '@type': 'Offer', url: reg, availability: 'https://schema.org/InStock', ...(e.reg_deadline ? { validThrough: e.reg_deadline } : {}) };
+  if (okUrl(e.image_url)) o.image = e.image_url;
+  return o;
+};
+FAQ.tournaments = [
+  ['Where can I find badminton and pickleball tournaments in Johor?', 'The AQ Times Tournaments & Events page lists upcoming badminton, pickleball and tennis tournaments in Johor, the rest of Malaysia, Singapore, Southeast Asia and worldwide, with dates, venues, fees, registration deadlines and links to the official registration page.'],
+  ['How do I register for a tournament listed on The AQ Times?', 'Open the tournament and tap Register: it goes to the organiser\'s official registration or ticket page. The AQ Times does not take registrations or payments itself. Check fees, divisions and deadlines with the organiser.'],
+  ['How can my brand sponsor athletes, clubs or tournaments in Johor?', 'Message AQ Smash on WhatsApp from the Sponsor buttons on the Tournaments & Events page. AQ Smash connects sponsors with the 4,000+ member AmpQuartz Badminton Club, Johor state players (working with JHBA and PROTECH), community tournaments and AQ KOL creators.'],
+  ['Can I list my tournament on The AQ Times?', 'Yes, listing is free. Send the tournament name, sport, date, venue, registration link and contact to AQ Smash on WhatsApp (+60 18-595 9588) and it will be added after a quick check.'],
+];
+async function tournaments() {
+  const [list, st] = await Promise.all([eventsList(), settingsMap()]);
+  const groups = [['IN JOHOR', list.filter(evJohor)], ['ELSEWHERE IN MALAYSIA', list.filter((e) => e.country === 'MY' && !evJohor(e))], ['SINGAPORE', list.filter((e) => e.country === 'SG')],
+    ['AROUND SOUTHEAST ASIA', list.filter((e) => SEA.includes(e.country) && !['MY', 'SG'].includes(e.country))], ['REST OF THE WORLD', list.filter((e) => !SEA.includes(e.country))]];
+  const title = 'Badminton & Pickleball Tournaments Johor, Malaysia 2027 | The AQ Times';
+  const desc = `Upcoming badminton, pickleball and tennis tournaments in Johor, Malaysia, Singapore and Southeast Asia: dates, venues, fees, deadlines and official registration links. ${list.length} events listed.`;
+  let h = `<h1 class="seo-h1">Tournaments &amp; Events</h1><p class="p">Upcoming badminton, pickleball and tennis tournaments, nearest to Johor first. Each one links to the organiser's official registration page. <a href="/?tab=events">Open in the app</a> to filter by country and sport.</p>`;
+  for (const [name, g] of groups) if (g.length) h += `<div class="group">${name}</div>` + g.map(evItem).join('');
+  if (!list.length) h += '<p class="p">No upcoming events listed yet.</p>';
+  h += sponsorHtml(st) + listYoursHtml() + faqHtml(FAQ.tournaments);
+  const json = [{ '@context': 'https://schema.org', '@graph': [ORG, AQSMASH,
+    { '@type': 'CollectionPage', '@id': SITE + '/tournaments', url: SITE + '/tournaments', name: 'Tournaments & Events', isPartOf: { '@id': SITE + '/#site' }, about: ['Badminton tournaments', 'Pickleball tournaments', 'Tennis tournaments'] },
+    { '@type': 'ItemList', name: 'Upcoming tournaments', itemListElement: list.slice(0, 50).map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + evPath(e), name: e.title })) },
+    crumbs([['The AQ Times', '/'], ['Tournaments & Events', '/tournaments']]), faqLd(FAQ.tournaments)] }];
+  return page({ title, desc, path: '/tournaments', body: h, json });
+}
+async function eventOne(slug) {
+  const id = (UUID.exec(slug || '') || [])[1];
+  if (!id) return null;
+  const [[e], st] = await Promise.all([db(`events?select=*&id=eq.${id}&status=eq.published`), settingsMap()]);
+  if (!e) return null;
+  const path = evPath(e);
+  if (`/tournaments/${slug}` !== path) return { redirect: path };
+  const reg = okUrl(e.reg_url), info = okUrl(e.info_url);
+  const past = (e.end_date || e.start_date) < myToday();
+  const desc = `${e.title}: ${EV_SPORT[e.sport] || 'Badminton'} tournament, ${evRange(e)}, ${evPlace(e)}.${e.reg_deadline ? ` Register by ${evDate(e.reg_deadline)}.` : ''}`.slice(0, 300);
+  const rows = [['Dates', evRange(e)], ['Where', evPlace(e)], ['Sport', EV_SPORT[e.sport]], ['Level', EV_LEVEL[e.level]], ['Organiser', e.organizer], ['Entry fee', e.fee], ['Prize', e.prize], ['Register by', e.reg_deadline ? evDate(e.reg_deadline) : ''], ['Contact', e.contact]].filter(([, v]) => v);
+  let h = `<article class="seo-article"><span class="chip-row"><span class="ctag">${esc((EV_SPORT[e.sport] || 'Badminton').toUpperCase())}</span>${evJohor(e) ? '<span class="jb">JOHOR</span>' : ''}</span>
+    <h1 class="seo-h1">${esc(e.title)}</h1>${past ? '<p class="p"><b>This event has finished.</b></p>' : ''}
+    ${e.description ? `<p class="sum">${esc(e.description)}</p>` : ''}
+    <table class="ev-table" style="width:100%;border-collapse:collapse;margin-top:12px">${rows.map(([k, v]) => `<tr><th style="text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid #D5DEE9;font:800 11px var(--display);letter-spacing:.08em;color:#5B6B80;white-space:nowrap;vertical-align:top">${esc(k.toUpperCase())}</th><td style="padding:7px 0;border-bottom:1px solid #D5DEE9;font:500 14px/1.45 var(--sans)">${esc(v)}</td></tr>`).join('')}</table>
+    <div class="ev-actions" style="margin-top:14px">${reg && !past ? `<a class="btn" href="${esc(reg)}" rel="noopener nofollow">${/ticket/i.test(reg) ? 'Get tickets' : 'Register with the organiser'} ›</a>` : ''}${info && info !== reg ? `<a class="ev-a" href="${esc(info)}" rel="noopener nofollow">Official information</a>` : ''}</div>
+    <p class="hint" style="margin-top:10px">Details come from the organiser's published information. Check the official page for the latest divisions, fees and deadlines.</p>
+    <p class="hint" style="margin-top:16px"><a href="/tournaments">← All tournaments &amp; events</a></p></article>`;
+  h += sponsorHtml(st);
+  const json = [{ '@context': 'https://schema.org', '@graph': [ORG, sportsEventLd(e), crumbs([['The AQ Times', '/'], ['Tournaments & Events', '/tournaments'], [e.title, path]])] }];
+  return page({ title: `${e.title} (${evRange(e)}) | Tournaments | The AQ Times`.slice(0, 120), desc, path, body: h, json, robots: past ? 'noindex, follow' : INDEX });
 }
 
 // ---------- router ----------
@@ -484,6 +573,8 @@ module.exports = async (req, res) => {
       case 'about': return send(200, 'text/html; charset=utf-8', await about());
       case 'llms-full': return send(200, 'text/plain; charset=utf-8', await llmsFull());
       case 'update': { const h = await updateOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Update not found | The AQ Times', desc: 'This update is no longer available.', path: '/updates', body: '<h1 class="seo-h1">This update is no longer available</h1><p class="p"><a href="/updates">See all AQ Smash updates</a></p>', robots: 'noindex' })); }
+      case 'tournaments': return send(200, 'text/html; charset=utf-8', await tournaments());
+      case 'event': { const h = await eventOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Event not found | The AQ Times', desc: 'This event is no longer listed.', path: '/tournaments', body: '<h1 class="seo-h1">This event is no longer listed</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }
       case 'sitemap': return send(200, 'application/xml; charset=utf-8', await sitemap());
       case 'feed': return send(200, 'application/rss+xml; charset=utf-8', await feed());
       case 'llms': return send(200, 'text/plain; charset=utf-8', await llms());

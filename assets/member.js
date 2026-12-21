@@ -2,6 +2,7 @@
 import { sb, esc, $, BADGES, CATS, AREAS, visibleTo, fmtDateLong, sinceLabel, feedWhen, ctaHref, hasButton, coverHTML, thumbHTML, ICONS, registerSW, timeAgo, dedupeStories, parseSummary, storyPath } from './common.js';
 import { aiPanelHTML } from './ai.js';
 import { shareBarHTML, prefetchShare, doShare } from './share.js';
+import { ev, loadEvents, loadGeo, eventsView, eventsHomeHTML, shareEvent, setScope, setSport } from './events.js';
 
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
@@ -108,6 +109,7 @@ function todayView() {
     h += `<div style="margin-top:8px">${chips(lead)}</div>${headline(lead, 'h2')}${img(lead)}${teaser(lead)}${srcLine(lead)}<button type="button" class="more-link" data-act="story:${esc(lead.id)}">Read summary ›</button>`;
   } else h += '<p>No stories yet today.</p>';
   h += '</article>' + weatherCard() + '</div>';
+  h += eventsHomeHTML();
   if (seconds.length) {
     h += '<div class="row-b">' + seconds.map((s, i) => `<article class="story" style="padding:0;border:0"><div class="no">NO. ${i + 2}${s.is_johor ? ' · JOHOR' : ''}</div>${headline(s)}${teaser(s)}${srcLine(s)}</article>`).join('') + '</div>';
   }
@@ -187,10 +189,10 @@ function render() {
   const w = state.wx;
   const today = state.stories.filter((s) => Date.now() - new Date(s.news_at || s.created_at).getTime() < 864e5).length;
   $('#glance').textContent = [`${today} NEW STORIES`, feat ? '1 FEATURED' : null, w ? `HIGH ${w.high}°` : null, w ? `RAIN ${w.rain ?? 0}%` : null].filter(Boolean).join(' · ');
-  const v = state.tab === 'today' ? todayView() : state.tab === 'ann' ? updatesView() : state.tab === 'news' ? newsView() : meView();
+  const v = state.tab === 'today' ? todayView() : state.tab === 'ann' ? updatesView() : state.tab === 'news' ? newsView() : state.tab === 'events' ? eventsView() : meView();
   // the server already rendered the front page for search engines; keep it until live data arrives
   if (state.loaded || !$('#view').dataset.ssr || state.tab !== 'today') { $('#view').innerHTML = v; delete $('#view').dataset.ssr; }
-  $('#tabs').innerHTML = [['today', 'Today'], ['ann', 'Updates'], ['news', 'News'], ['me', 'Me']].map(([k, l]) => `<button type="button" data-act="tab:${k}" aria-current="${state.tab === k ? 'page' : 'false'}"><span class="ic">${ICONS[k]}</span>${l}</button>`).join('');
+  $('#tabs').innerHTML = [['today', 'Today'], ['news', 'News'], ['events', 'Events'], ['ann', 'Updates'], ['me', 'Me']].map(([k, l]) => `<button type="button" data-act="tab:${k}" aria-current="${state.tab === k ? 'page' : 'false'}"><span class="ic">${ICONS[k]}</span>${l}</button>`).join('');
   renderTicker();
 }
 function renderTicker() {
@@ -285,7 +287,10 @@ document.addEventListener('click', (e) => {
   if (act === 'story') { e.preventDefault(); openStory(val); return; }
   if (act === 'close-story') { closeStory(); return; }
   if (act === 'share') { const st = state.story && findStory(state.story); if (st) doShare(st, val); return; }
-  if (act === 'tab') { state.tab = val; render(); $('#scroll').scrollTop = 0; }
+  if (act === 'ev-share') { shareEvent(val); return; }
+  if (act === 'ev-scope') { setScope(val); render(); return; }
+  if (act === 'ev-sport') { setSport(val); render(); return; }
+  if (act === 'tab') { state.tab = val; render(); $('#scroll').scrollTop = 0; try { history.replaceState(null, '', val === 'events' ? '/?tab=events' : '/'); } catch {} }
   else if (act === 'open') {
     state.open[val] = !state.open[val];
     state.seen[val] = true; LS.set('aq.seen', state.seen); render();
@@ -296,6 +301,8 @@ document.addEventListener('click', (e) => {
   }
 });
 document.addEventListener('change', async (e) => {
+  const cs = e.target.closest('[data-act="ev-country"]');
+  if (cs) { setScope(cs.value || 'near'); render(); return; }
   const el = e.target.closest('[data-act="area"]');
   if (!el) return;
   state.area = el.value; LS.set('aq.area', state.area);
@@ -308,7 +315,8 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, async () => { await loadAnns(); render(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'stories' }, async (p) => { if (p.eventType === 'INSERT' || (p.eventType === 'UPDATE' && p.old && 'status' in p.old && p.old.status !== 'published' && p.new.status === 'published')) state.newStories.add(p.new.id); await loadStories(); render(); if (state.story) renderSheet(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'ticker' }, async () => { await loadTicker(); renderTicker(); })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, async () => { await loadSettings(); render(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, async () => { await loadSettings(); ev.settings = state.settings; render(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, async () => { await loadEvents(); render(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'feed' }, async (p) => { await loadFeed(); if (p.eventType === 'INSERT') state.newFeedId = p.new.id; render(); })
     .subscribe();
 }
@@ -323,8 +331,10 @@ async function checkAdmin() {
 }
 
 (async function start() {
+  if (new URLSearchParams(location.search).get('tab') === 'events') state.tab = 'events';
   render();
-  await Promise.all([loadAnns(), loadStories(), loadTicker(), loadFeed(), loadSettings()]);
+  await Promise.all([loadAnns(), loadStories(), loadTicker(), loadFeed(), loadSettings(), loadEvents(), loadGeo()]);
+  ev.settings = state.settings;
   state.loaded = true; render();
   { const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash); if (m) openStory(m[1], false); }
   loadWeather().then(render);

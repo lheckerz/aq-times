@@ -11,6 +11,7 @@ const S = {
   draft: blankDraft(), editingId: null, imgNote: '', busy: false,
   storyEdit: null, storyDraft: null, newStory: blankStory(), newStoryOpen: false,
   recovery: false,
+  events: [], evEdit: null, evFilter: 'pending',
 };
 
 // ---------- utils ----------
@@ -37,7 +38,7 @@ async function linkPreview(url) {
 // ---------- data ----------
 async function loadAll() {
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
-  const [a, s, t, f, st, ad, le] = await Promise.all([
+  const [a, s, t, f, st, ad, le, ev] = await Promise.all([
     sb.from('announcements').select('*').order('featured', { ascending: false }).order('created_at', { ascending: false }),
     sb.from('stories').select('*').neq('cat', 'johor').order('news_at', { ascending: false }).limit(150),
     sb.from('ticker').select('*').order('sort').order('created_at'),
@@ -45,7 +46,9 @@ async function loadAll() {
     sb.from('settings').select('*'),
     sb.from('admins').select('*').order('added_at'),
     sb.from('learn_events').select('kind,ref,created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(500),
+    sb.from('events').select('*').gte('start_date', new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)).order('start_date').limit(500),
   ]);
+  S.events = ev.data || [];
   S.anns = a.data || []; S.stories = s.data || []; S.ticker = t.data || []; S.feed = f.data || [];
   S.settings = Object.fromEntries((st.data || []).map((r) => [r.key, r.value]));
   S.admins = ad.data || []; S.learn = le.data || [];
@@ -391,15 +394,67 @@ function signInView(msg = '') {
     <button type="button" class="linkbtn" data-act="pw-mode">Sign in with a password instead</button>${note}</div>`;
 }
 
+
+// ---------- tournaments & events ----------
+const EV_BLANK = () => ({ id: null, title: '', sport: 'badminton', level: 'community', start_date: '', end_date: '', city: '', state: 'Johor', country: 'MY', venue: '', organizer: '', description: '', reg_url: '', info_url: '', contact: '', reg_deadline: '', fee: '', prize: '', featured: false, status: 'published' });
+function evForm(d) {
+  const inp = (k, label, attrs = '') => `<label class="field">${label}<input data-ev="${k}" value="${esc(d[k] || '')}" ${attrs}></label>`;
+  const sel = (k, label, opts) => `<label class="field">${label}<select data-ev="${k}">${opts.map(([v, l]) => `<option value="${v}" ${d[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+  return `<section class="box2"><h2 class="h2">${d.id ? 'Edit event' : 'Add an event'}</h2>
+    ${inp('title', 'Name', 'maxlength="200"')}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${sel('sport', 'Sport', [['badminton', 'Badminton'], ['pickleball', 'Pickleball'], ['tennis', 'Tennis'], ['multi', 'Multi-sport']])}${sel('level', 'Level', [['community', 'Open / community'], ['state', 'State'], ['national', 'National'], ['international', 'International'], ['world', 'World Tour / major']])}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${inp('start_date', 'Starts', 'type="date"')}${inp('end_date', 'Ends', 'type="date"')}</div>
+    ${inp('venue', 'Venue')}
+    <div style="display:grid;grid-template-columns:1fr 1fr 70px;gap:8px">${inp('city', 'City')}${inp('state', 'State')}${inp('country', 'Country', 'maxlength="2" style="text-transform:uppercase"')}</div>
+    ${inp('organizer', 'Organiser')}
+    <label class="field">Short description<textarea data-ev="description" rows="3" maxlength="600">${esc(d.description || '')}</textarea></label>
+    ${inp('reg_url', 'Registration / tickets link', 'type="url" placeholder="https://"')}${inp('info_url', 'Official info link', 'type="url" placeholder="https://"')}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${inp('reg_deadline', 'Register by', 'type="date"')}${inp('fee', 'Entry fee', 'placeholder="RM88 per pair"')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${inp('contact', 'Contact (phone or email)')}${inp('prize', 'Prize')}</div>
+    <label class="field"><span style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-ev="featured" ${d.featured ? 'checked' : ''} style="width:auto;min-height:0"> Feature it (green date tile)</span></label>
+    <button type="button" class="btn" data-act="ev-save">${d.id ? 'Save changes' : 'Publish event'}</button>
+    <button type="button" class="btn ghost" data-act="ev-cancel">Cancel</button></section>`;
+}
+function eventsAdminView() {
+  if (S.evEdit) return evForm(S.evEdit);
+  const pend = S.events.filter((e) => e.status === 'pending');
+  const list = S.events.filter((e) => S.evFilter === 'pending' ? e.status === 'pending' : S.evFilter === 'hidden' ? e.status === 'hidden' : e.status === 'published');
+  const row = (e) => `<div class="acard"><div class="hint" style="margin:0">${esc(e.start_date)}${e.end_date && e.end_date !== e.start_date ? ' → ' + esc(e.end_date) : ''} · ${esc(e.sport)} · ${esc([e.city, e.country].filter(Boolean).join(', '))} · ${esc(e.source)}</div>
+    <div style="font:800 14.5px/1.3 var(--sans);margin:4px 0">${esc(e.title)}</div>${e.description ? `<div class="hint" style="margin:0">${esc(e.description)}</div>` : ''}
+    ${e.source_url ? `<a class="hint" href="${esc(e.source_url)}" target="_blank" rel="noopener">Source ›</a>` : ''}
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${e.status !== 'published' ? `<button type="button" class="btn sm" style="width:auto" data-act="ev-status:${e.id}:published">Approve</button>` : `<button type="button" class="btn ghost sm" style="width:auto" data-act="ev-status:${e.id}:hidden">Hide</button>`}
+    <button type="button" class="btn ghost sm" style="width:auto" data-act="ev-edit:${e.id}">Edit</button>${e.status === 'pending' ? `<button type="button" class="btn ghost sm" style="width:auto" data-act="ev-status:${e.id}:hidden">Reject</button>` : ''}</div></div>`;
+  return `<section class="box2"><h2 class="h2">Tournaments &amp; Events</h2><p class="hint" style="margin:-8px 0 0">PickleBase tournaments go live by themselves every morning. Events the crawler finds in the news wait here for you to approve.</p>
+    <button type="button" class="btn" data-act="ev-new">Add an event</button>
+    <div class="choices" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[['pending', `To review (${pend.length})`], ['published', 'Live'], ['hidden', 'Hidden']].map(([k, l]) => `<button type="button" aria-pressed="${S.evFilter === k}" data-act="ev-filter:${k}">${l}</button>`).join('')}</div>
+    ${list.map(row).join('') || '<div class="empty">Nothing here.</div>'}</section>
+  <section class="box2"><h2 class="h2">Sponsorship WhatsApp</h2><p class="hint" style="margin:-8px 0 0">Where the "Sponsor an athlete / club / tournament" buttons go. Use country code, digits only.</p>
+    <label class="field">Name in the message<input id="spName" maxlength="40" value="${esc(S.settings.sponsor_contact_name || 'Audrey')}"></label>
+    <label class="field">WhatsApp number<input id="spNum" inputmode="numeric" maxlength="16" value="${esc(S.settings.sponsor_whatsapp || '')}" placeholder="60123456789"></label>
+    <button type="button" class="btn blue" data-act="sp-save">Save</button></section>`;
+}
+async function saveEvent() {
+  const d = { ...S.evEdit };
+  document.querySelectorAll('[data-ev]').forEach((el) => { d[el.dataset.ev] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+  if (!d.title || !d.start_date) return toast('Name and start date are needed');
+  d.country = (d.country || 'MY').toUpperCase().slice(0, 2);
+  for (const k of ['end_date', 'reg_deadline']) if (!d[k]) d[k] = null;
+  for (const k of ['reg_url', 'info_url']) if (d[k] && !/^https?:\/\//i.test(d[k])) d[k] = 'https://' + d[k];
+  const id = d.id; delete d.id; delete d.created_at; delete d.updated_at;
+  const { error } = id ? await sb.from('events').update(d).eq('id', id) : await sb.from('events').insert({ ...d, source: 'admin' });
+  if (!fail(error)) { S.evEdit = null; await refresh(); toast(id ? 'Saved ✓' : 'Event is live ✓'); }
+}
+
 function render() {
   const view = $('#view');
   if (!S.session || !S.admin) { view.className = ''; view.style.cssText = 'height:100%;display:flex'; view.innerHTML = signInView(S.signMsg || ''); return; }
   view.className = 'page'; view.style.cssText = '';
   $('#avatar').hidden = false; $('#avatar').textContent = (S.session.user.email || '?')[0];
-  view.innerHTML = S.tab === 'home' ? homeView() : S.tab === 'post' ? postView() : S.tab === 'manage' ? manageView() : S.tab === 'news' ? newsView() : moreView();
+  view.innerHTML = S.tab === 'home' ? homeView() : S.tab === 'post' ? postView() : S.tab === 'manage' ? manageView() : S.tab === 'news' ? newsView() : S.tab === 'events' ? eventsAdminView() : moreView();
   const toCheck = S.anns.filter((a) => a.img_url && !a.img_checked).length;
   const pending = S.stories.filter((s) => s.status === 'pending').length;
-  const tabs = [['home', 'Home', 0], ['post', 'Post', 0], ['manage', 'Manage', toCheck], ['news', 'News', pending], ['more', 'More', 0]];
+  const evPending = S.events.filter((e) => e.status === 'pending').length;
+  const tabs = [['home', 'Home', 0], ['post', 'Post', 0], ['manage', 'Manage', toCheck], ['news', 'News', pending], ['events', 'Events', evPending], ['more', 'More', 0]];
   const nav = $('#tabs'); nav.hidden = false;
   nav.innerHTML = tabs.map(([k, l, n]) => `<button type="button" data-act="go:${k}" aria-current="${S.tab === k ? 'page' : 'false'}"><span class="ic">${ICONS[k === 'manage' ? 'ann' : k] || ICONS.home}</span>${l}${n ? `<span class="cnt" aria-label="${n} to review">${n}</span>` : ''}</button>`).join('');
 }
@@ -478,6 +533,13 @@ document.addEventListener('click', async (e) => {
   const id = a1;
   switch (act) {
     case 'go': go(a1); break;
+    case 'ev-new': S.evEdit = EV_BLANK(); render(); $('#scroll').scrollTop = 0; break;
+    case 'ev-edit': { const e0 = S.events.find((x) => x.id === id); if (e0) { S.evEdit = { ...e0 }; render(); $('#scroll').scrollTop = 0; } break; }
+    case 'ev-cancel': S.evEdit = null; render(); break;
+    case 'ev-save': saveEvent(); break;
+    case 'ev-filter': S.evFilter = a1; render(); break;
+    case 'ev-status': { const { error } = await sb.from('events').update({ status: a2 }).eq('id', id); if (!fail(error)) { await refresh(); toast(a2 === 'published' ? 'Live in the app ✓' : 'Hidden'); } break; }
+    case 'sp-save': { const num = $('#spNum').value.replace(/[^\d]/g, ''), name = $('#spName').value.trim() || 'Audrey'; if (num.length < 9) return toast('Enter the number with country code, e.g. 60123456789'); const { error } = await sb.from('settings').upsert([{ key: 'sponsor_whatsapp', value: num }, { key: 'sponsor_contact_name', value: name }]); if (!fail(error)) { await refresh(); toast('Sponsor buttons now go to ' + name + ' ✓'); } break; }
     case 'new': S.draft = blankDraft(); S.editingId = null; S.imgNote = ''; go('post'); break;
     case 'cancel-edit': S.draft = blankDraft(); S.editingId = null; S.imgNote = ''; go('manage'); break;
     case 'toggle': { const path = el.dataset.act.slice(7); const parts = path.split('.'); if (parts.length === 1) S.draft[path] = !S.draft[path]; else S[parts[0]][parts[1]] = !S[parts[0]][parts[1]]; render(); break; }
