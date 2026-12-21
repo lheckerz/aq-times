@@ -1,5 +1,5 @@
 // The AQ Times — admin app
-import { sb, esc, $, COVERS, BADGES, CATS, AREAS, visibleTo, fmtDay, feedWhen, sinceLabel, ctaHref, coverHTML, ICONS, registerSW, timeAgo } from './common.js';
+import { sb, esc, $, COVERS, BADGES, CATS, AREAS, visibleTo, fmtDay, feedWhen, sinceLabel, ctaHref, coverHTML, ICONS, registerSW, pullToRefresh, timeAgo } from './common.js';
 
 const blankDraft = () => ({ featured: false, tag: 'UPDATE', title: '', body: '', place: '', show_to: 'Everyone', cta_label: '', cta_action: 'whatsapp', cta_target: '', img_src: 'auto', img_url: '', img_checked: false, cover_word: '', cover_color: 'blue', also_feed: true });
 const blankStory = () => ({ link: '', cat: 'bad', title: '', summary: '', source: '', source_url: '', image_url: '', show_to: 'Everyone', is_lead: false });
@@ -632,4 +632,4 @@ sb.channel('aq-times-admin')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'stories' }, () => { if (S.admin && !S.storyEdit && !S.newStoryOpen) refresh(); })
   .subscribe();
 boot();
-registerSW();
+registerSW(); pullToRefresh(document.getElementById('scroll'));

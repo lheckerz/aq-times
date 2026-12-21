@@ -428,3 +428,10 @@ a.h{color:inherit;text-decoration:none;display:block}
 .seo-crumbs{font:600 12px var(--sans);color:var(--muted);margin-bottom:8px}
 .seo-crumbs a{color:var(--blue)}
 .seo-page .ev-org a{color:var(--blue);font-weight:700}
+
+.ptr{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;z-index:60;display:flex;align-items:center;gap:8px;padding:8px 14px;background:#fff;border:2px solid var(--navy);border-radius:999px;box-shadow:3px 3px 0 var(--navy);font:800 12.5px var(--sans);color:var(--navy);transform:translate(-50%,-56px);opacity:0;pointer-events:none}
+.ptr-i{display:inline-block;transition:transform .15s}
+.ptr.ready .ptr-i{transform:rotate(180deg)}
+.ptr.spin .ptr-i{animation:ptrspin .8s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
+.scroll{overscroll-behavior-y:contain}

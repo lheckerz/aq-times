@@ -1,5 +1,5 @@
 // The AQ Times — member app
-import { sb, esc, $, BADGES, CATS, AREAS, visibleTo, fmtDateLong, sinceLabel, feedWhen, ctaHref, hasButton, coverHTML, thumbHTML, ICONS, registerSW, timeAgo, dedupeStories, parseSummary, storyPath } from './common.js';
+import { sb, esc, $, BADGES, CATS, AREAS, visibleTo, fmtDateLong, sinceLabel, feedWhen, ctaHref, hasButton, coverHTML, thumbHTML, ICONS, registerSW, pullToRefresh, timeAgo, dedupeStories, parseSummary, storyPath } from './common.js';
 import { aiPanelHTML } from './ai.js';
 import { shareBarHTML, prefetchShare, doShare } from './share.js';
 import { ev, loadEvents, loadGeo, eventsView, eventsHomeHTML, shareEvent, setScope, setSport, setCity, setOrg, findEvent, fetchEvent, eventSheetHTML, fetchOrgEvents, orgSheetHTML } from './events.js';
@@ -377,5 +377,5 @@ async function checkAdmin() {
   setInterval(() => { $('#dateLong').textContent = fmtDateLong(); }, 60000);
   setInterval(() => { loadStories().then(() => { render(); if (state.story) renderSheet(); }); }, 5 * 60000); // backup refresh if live updates drop
   setInterval(() => loadWeather().then(render), 30 * 60000);
-  registerSW();
+  registerSW(); pullToRefresh(document.getElementById('scroll'));
 })();

@@ -121,6 +121,35 @@ export const ICONS = {
   more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
 };
 
+// Pull down at the top of the page to refresh: clears the offline copy and reloads the newest version.
+export async function hardRefresh() {
+  try { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))); } catch {}
+  try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {}
+  location.reload();
+}
+export function pullToRefresh(el) {
+  if (!el || !('ontouchstart' in window)) return;
+  const tip = document.createElement('div');
+  tip.className = 'ptr'; tip.innerHTML = '<span class="ptr-i">↓</span><span class="ptr-t">Pull to refresh</span>';
+  document.body.appendChild(tip);
+  let y0 = null, dy = 0, busy = false;
+  const MAX = 110, GO = 70;
+  const show = (d) => { tip.style.transform = `translate(-50%, ${Math.min(d, MAX) - 56}px)`; tip.style.opacity = String(Math.min(1, d / GO)); tip.classList.toggle('ready', d >= GO); tip.querySelector('.ptr-t').textContent = d >= GO ? 'Release to refresh' : 'Pull to refresh'; };
+  const reset = () => { y0 = null; dy = 0; tip.style.transition = 'transform .2s, opacity .2s'; show(0); setTimeout(() => { tip.style.transition = ''; }, 220); };
+  el.addEventListener('touchstart', (e) => { if (busy || el.scrollTop > 0 || e.touches.length !== 1) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (y0 == null) return;
+    dy = (e.touches[0].clientY - y0) * 0.55;
+    if (dy <= 0 || el.scrollTop > 0) { if (dy < 0) reset(); return; }
+    show(dy);
+  }, { passive: true });
+  el.addEventListener('touchend', () => {
+    if (y0 == null) return;
+    if (dy >= GO) { busy = true; tip.classList.add('spin'); tip.querySelector('.ptr-t').textContent = 'Refreshing…'; tip.style.transform = 'translate(-50%, 14px)'; hardRefresh(); }
+    else reset();
+  });
+}
+
 // Installed apps can stay open for days, so check for a new release whenever the app comes back to the screen
 // (and every 10 minutes while it's open) and reload into it. Never mid-typing.
 export function registerSW() {
