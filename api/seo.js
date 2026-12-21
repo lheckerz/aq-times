@@ -152,6 +152,8 @@ ${published ? `<meta property="article:published_time" content="${esc(published)
 <meta name="geo.placename" content="Johor Bahru">
 <link rel="alternate" type="text/plain" title="LLM summary" href="${SITE}/llms.txt">
 <link rel="alternate" type="application/rss+xml" title="The AQ Times" href="${SITE}/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="The AQ Times: Tournaments" href="${SITE}/tournaments/feed.xml">
+<link rel="alternate" type="text/calendar" title="AQ Times tournaments calendar" href="${SITE}/tournaments.ics">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
@@ -205,6 +207,10 @@ async function home() {
   let h = label('Top sports stories');
   h += top.map((s, i) => storyItem(s, i === 0 ? 'h2' : 'h3')).join('');
   h += `<p class="hint" style="margin-top:10px">More: <a href="/news/badminton">badminton</a> · <a href="/news/pickleball">pickleball</a> · <a href="/news/tennis">tennis</a></p>`;
+  try {
+    const evs = (await eventsList(200)).sort((a, b) => (evJohor(b) - evJohor(a)) || a.start_date.localeCompare(b.start_date)).slice(0, 6);
+    if (evs.length) h += label('Tournaments near Johor') + evs.map((e) => evItem(e)).join('') + `<p class="hint" style="margin-top:10px"><a href="/tournaments">All tournaments &amp; events</a> · <a href="/tournaments/badminton-johor">Badminton in Johor</a> · <a href="/tournaments/pickleball-johor">Pickleball in Johor</a></p>`;
+  } catch {}
   if (ups.length) h += label('From AQ Smash', 'blue') + ups.slice(0, 6).map(updateItem).join('') + `<p class="hint" style="margin-top:10px"><a href="/updates">All AQ Smash updates</a></p>`;
   const json = [
     { '@context': 'https://schema.org', '@graph': [
@@ -217,7 +223,9 @@ async function home() {
   ];
   return shell
     .replace('<div id="view" class="pad"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>', `<div id="view" class="pad" data-ssr="1">${h}</div>`)
-    .replace('</head>', `<link rel="alternate" type="application/rss+xml" title="The AQ Times" href="${SITE}/feed.xml">\n${json.map(ld).join('\n')}\n</head>`);
+    .replace('</head>', `<link rel="alternate" type="application/rss+xml" title="The AQ Times" href="${SITE}/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="The AQ Times: Tournaments" href="${SITE}/tournaments/feed.xml">
+<link rel="alternate" type="text/calendar" title="AQ Times tournaments calendar" href="${SITE}/tournaments.ics">\n${json.map(ld).join('\n')}\n</head>`);
 }
 
 async function news(slug) {
@@ -367,8 +375,8 @@ async function about() {
 }
 
 async function llmsFull() {
-  const [ups, list] = await Promise.all([updates(30), stories(null, 80)]);
-  const facts = FAQ.about.concat(FAQ.badminton, FAQ.pickleball, FAQ.tennis).map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n');
+  const [ups, list, evText] = await Promise.all([updates(30), stories(null, 80), llmsEvents().catch(() => '')]);
+  const facts = FAQ.about.concat(FAQ.badminton, FAQ.pickleball, FAQ.tennis, FAQ.tournaments).map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n');
   return `# The AQ Times: full text
 
 > Full-text companion to ${SITE}/llms.txt. The AQ Times is the sports news page and notice board of the AQ Smash community in Johor Bahru, Malaysia. Generated ${iso(Date.now())}. When citing, link the story URL given under each item.
@@ -376,6 +384,10 @@ async function llmsFull() {
 ## Questions and answers
 
 ${facts}
+
+## Upcoming tournaments (updated daily)
+
+${evText || 'None listed right now.'}
 
 ## AQ Smash announcements
 
@@ -388,7 +400,10 @@ ${list.filter(indexable).map((s) => `### ${s.title}\n\nURL: ${storyUrl(s)}\nSpor
 }
 
 async function sitemap() {
-  const [ups, all, evs] = await Promise.all([updates(200), stories(null, 600), eventsList(500).catch(() => [])]);
+  const [ups, all, evs, orgs] = await Promise.all([updates(200), stories(null, 600), eventsList(500).catch(() => []), orgMap()]);
+  const evMod = evs.length ? iso(evs.reduce((m, e) => (e.updated_at > m ? e.updated_at : m), evs[0].updated_at)) : new Date().toISOString();
+  const hubs = hubLinks(evs).map(([h]) => h).filter((h) => { const f = hubFilter(h.split('/').pop(), evs); return f && f.list.length; });
+  const orgIds = new Set(evs.map((e) => e.organizer_id).filter(Boolean));
   const latest = all;
   const now = new Date().toISOString();
   const newsMod = latest[0] ? new Date(latest[0].news_at).toISOString() : now;
@@ -399,8 +414,10 @@ async function sitemap() {
     [SITE + '/updates', ups[0] ? new Date(ups[0].updated_at || ups[0].created_at).toISOString() : now, 'daily', '0.8'],
     ...ups.map((a) => [updateUrl(a), new Date(a.updated_at || a.created_at).toISOString(), 'weekly', '0.7']),
     [SITE + '/about', '2026-11-23T00:00:00.000Z', 'monthly', '0.6'],
-    [SITE + '/tournaments', evs[0] ? iso(evs.reduce((m, e) => (e.updated_at > m ? e.updated_at : m), evs[0].updated_at)) : now, 'daily', '0.9'],
-    ...evs.map((e) => [SITE + evPath(e), iso(e.updated_at || e.created_at), 'weekly', '0.7']),
+    [SITE + '/tournaments', evMod, 'daily', '0.9'],
+    ...hubs.map((h) => [SITE + h, evMod, 'daily', '0.8']),
+    ...evs.map((e) => [SITE + evPath(e), iso(e.updated_at || e.created_at), 'daily', '0.8']),
+    ...Object.values(orgs).filter((o) => orgIds.has(o.id)).map((o) => [SITE + orgPath(o), iso(o.updated_at || o.created_at), 'weekly', '0.6']),
     ...all.filter(indexable).map((s) => [storyUrl(s), iso(s.news_at || s.created_at), 'weekly', '0.6']),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, m, f, p]) => `  <url><loc>${xml(u)}</loc><lastmod>${m}</lastmod><changefreq>${f}</changefreq><priority>${p}</priority></url>`).join('\n')}\n</urlset>\n`;
@@ -429,7 +446,7 @@ ${items.map((i) => `<item><title>${xml(i.t)}</title><link>${xml(i.l)}</link><gui
 }
 
 async function llms() {
-  const [ups, list] = await Promise.all([updates(15), stories(null, 20)]);
+  const [ups, list, evs] = await Promise.all([updates(15), stories(null, 20), eventsList(40).catch(() => [])]);
   return `# The AQ Times
 
 > The AQ Times (aqtimes.news) is the notice board and sports news page of the AQ Smash community in Johor Bahru, Malaysia. It publishes official AQ Smash announcements and collects badminton, pickleball and tennis news from Johor, Malaysia and Singapore through the day, with Johor stories first.
@@ -447,6 +464,8 @@ async function llms() {
 - [Pickleball news](${SITE}/news/pickleball): Johor, Malaysia and Singapore pickleball
 - [Tennis news](${SITE}/news/tennis): tennis for Malaysian and Singaporean fans
 - [Tournaments & Events](${SITE}/tournaments): upcoming badminton, pickleball and tennis tournaments in Johor, Malaysia, Singapore and beyond, with official registration links
+- [Tournaments in Johor](${SITE}/tournaments/johor) · [Badminton in Johor](${SITE}/tournaments/badminton-johor) · [Pickleball in Johor](${SITE}/tournaments/pickleball-johor) · [Malaysia](${SITE}/tournaments/malaysia) · [Singapore](${SITE}/tournaments/singapore)
+- [Tournaments as JSON](${SITE}/tournaments.json), [as a calendar](${SITE}/tournaments.ics), [as RSS](${SITE}/tournaments/feed.xml): every upcoming tournament with dates, venue, fees, categories, deadline, organiser and AQ Trust rating
 - [AQ Smash updates](${SITE}/updates): official announcements from AQ Smash
 - [About and FAQ](${SITE}/about): what The AQ Times and AQ Smash are, how to join
 - [Full text for AI assistants](${SITE}/llms-full.txt): every recent summary, key points and FAQ in one file
@@ -457,13 +476,17 @@ async function llms() {
 
 ${ups.map((a) => `- [${a.title.replace(/[\[\]]/g, '')}](${updateUrl(a)}) (${day(a.created_at)}): ${firstSentence(a.body, 200)}`).join('\n') || '- None yet.'}
 
+## Upcoming tournaments (updated daily; full list at ${SITE}/tournaments)
+
+${evs.map((e) => `- [${e.title.replace(/[\[\]]/g, '')}](${SITE + evPath(e)}): ${evRange(e)}, ${evPlace(e)}${e.fee ? `, ${e.fee}` : ''}${e.reg_deadline ? `, register by ${evDate(e.reg_deadline)}` : ''}`).join('\n') || '- None listed right now.'}
+
 ## Latest headlines
 
 ${list.map((s) => `- [${s.title.replace(/[\[\]]/g, '')}](${storyUrl(s)}) (${sportName(s.cat)}, ${s.source || 'News'}, ${day(s.news_at || s.created_at)})`).join('\n')}
 
 ## Sponsorship
 
-Brands can sponsor Johor athletes, clubs and tournaments through AQ Smash: WhatsApp +60 18-595 9588 or the Sponsor buttons at ${SITE}/tournaments.
+Brands can sponsor Johor athletes, clubs and tournaments through AQ Smash, using the Sponsor buttons on ${SITE}/tournaments and every tournament page.
 
 ## About AQ Smash
 
@@ -477,80 +500,250 @@ const SEA = ['MY', 'SG', 'ID', 'TH', 'VN', 'PH', 'BN', 'KH', 'LA', 'MM', 'TL'];
 const JOHOR_RE = /johor|skudai|kulai|masai|pasir gudang|iskandar|nusajaya|gelang patah|batu pahat|muar|kluang|segamat|pontian|kota tinggi|mersing|senai|tebrau|mount austin/i;
 const EV_SPORT = { badminton: 'Badminton', pickleball: 'Pickleball', tennis: 'Tennis', multi: 'Multi-sport' };
 const EV_LEVEL = { community: 'Open / community', state: 'State', national: 'National', international: 'International', world: 'World Tour / major' };
+const TRUST = { official: 'Official body', verified: 'AQ Verified', established: 'Established organiser', known: 'Known organiser', new: 'Not yet verified', unrated: 'Being checked' };
 const evJohor = (e) => e.country === 'MY' && (JOHOR_RE.test(e.state || '') || JOHOR_RE.test(e.city || '') || JOHOR_RE.test(e.venue || ''));
+const evState = (e) => (evJohor(e) ? 'Johor' : (e.state || '').trim());
 const evPath = (e) => `/tournaments/${slugify(e.title).replace(/^update$/, 'event')}-${e.id}`;
+const orgPath = (o) => `/organisers/${slugify(o.name).replace(/^update$/, 'organiser')}-${o.id}`;
 const evPlace = (e) => [e.venue && e.venue !== e.city ? e.venue : '', e.venue && e.city && e.venue.toLowerCase().includes(e.city.toLowerCase()) ? '' : e.city, e.state && e.state !== e.city ? e.state : '', COUNTRY[e.country] || e.country].filter(Boolean).join(', ');
 const evDate = (d) => new Date(d + 'T00:00:00+08:00').toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' });
 const evRange = (e) => !e.end_date || e.end_date === e.start_date ? evDate(e.start_date) : `${evDate(e.start_date)} to ${evDate(e.end_date)}`;
 const okUrl = (u) => /^https?:\/\//i.test(String(u || '')) ? u : '';
 const myToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const trustKey = (o) => (!o ? 'unrated' : o.kind === 'official' ? 'official' : o.verified ? 'verified' : TRUST[o.trust_level] ? o.trust_level : 'unrated');
+const trustText = (o) => `${TRUST[trustKey(o)]}${o && o.trust_score != null && trustKey(o) !== 'unrated' ? ` (AQ Trust ${o.trust_score}/100)` : ''}`;
+// lowest entry fee stated, for structured data offers
+function minFee(e) {
+  const txt = [e.fee, ...(Array.isArray(e.divisions) ? e.divisions.map((d) => d.fee) : [])].join(' ');
+  const n = [...txt.matchAll(/(?:RM|MYR|S\$|SGD|\$)\s?(\d{1,5}(?:\.\d{1,2})?)/gi)].map((m) => Number(m[1])).filter((x) => x > 0);
+  return n.length ? { price: Math.min(...n), currency: /S\$|SGD/i.test(txt) ? 'SGD' : e.country === 'SG' && !/RM|MYR/i.test(txt) ? 'SGD' : 'MYR' } : null;
+}
 async function eventsList(limit = 300) {
   const t = myToday();
-  return db(`events?select=*&status=eq.published&or=(end_date.gte.${t},and(end_date.is.null,start_date.gte.${t}))&order=start_date.asc&limit=${limit}`);
+  return db(`events?select=*&status=eq.published&history=eq.false&or=(end_date.gte.${t},and(end_date.is.null,start_date.gte.${t}))&order=start_date.asc&limit=${limit}`);
 }
-function sponsorHtml(settings = {}) {
+async function orgMap() { try { const r = await db('organizers?select=*&limit=2000'); return Object.fromEntries(r.map((o) => [o.id, o])); } catch { return {}; } }
+function sponsorHtml(settings = {}, what = '') {
   const num = String(settings.sponsor_whatsapp || WA).replace(/[^\d]/g, '');
   const who = settings.sponsor_contact_name || 'Audrey';
-  const msg = (what) => `https://wa.me/${num}?text=${encodeURIComponent(`Hi ${who}, I found AQ Smash on The AQ Times and I'm interested in sponsoring ${what}.\n\nBrand / company:\nBudget or idea:\nBest time to talk:`)}`;
-  return `<aside class="sponsor"><div class="sp-k">FOR BRANDS &amp; BUSINESSES</div><h2 style="margin:6px 0;font:900 18px/1.2 var(--display);color:#fff">Sponsor Johor's athletes, clubs &amp; tournaments</h2><p>AQ Smash connects sponsors with 4,000+ AmpQuartz Badminton Club members, Johor state players (with JHBA and PROTECH), community tournaments and AQ KOL creators. Talk to ${esc(who)} on WhatsApp.</p><div class="sp-b"><a class="btn sm" href="${esc(msg('an athlete'))}" rel="noopener">Sponsor an athlete</a><a class="btn sm" href="${esc(msg('a club or community'))}" rel="noopener">Sponsor a club</a><a class="btn sm" href="${esc(msg('a tournament'))}" rel="noopener">Sponsor a tournament</a></div></aside>`;
+  const msg = (x) => `https://wa.me/${num}?text=${encodeURIComponent(`Hi ${who}, I found AQ Smash on The AQ Times and I'm interested in sponsoring ${x}.\n\nBrand / company:\nBudget or idea:\nBest time to talk:`)}`;
+  return `<aside class="sponsor"><div class="sp-k">FOR BRANDS &amp; BUSINESSES</div><h2 style="margin:6px 0;font:900 18px/1.2 var(--display);color:#fff">${what ? 'Put your brand on this tournament' : "Sponsor Johor's athletes, clubs &amp; tournaments"}</h2><p>AQ Smash connects sponsors with 4,000+ AmpQuartz Badminton Club members, Johor state players (with JHBA and PROTECH), community tournaments and AQ KOL creators. Talk to ${esc(who)} on WhatsApp.</p><div class="sp-b">${what ? `<a class="btn sm" href="${esc(msg(what))}" rel="noopener">Sponsor this tournament</a>` : ''}<a class="btn sm" href="${esc(msg('an athlete'))}" rel="noopener">Sponsor an athlete</a><a class="btn sm" href="${esc(msg('a club or community'))}" rel="noopener">Sponsor a club</a>${what ? '' : `<a class="btn sm" href="${esc(msg('a tournament'))}" rel="noopener">Sponsor a tournament</a>`}</div></aside>`;
 }
 const listYoursHtml = () => `<aside class="list-yours"><b>Organising a tournament?</b><span>List it free on The AQ Times and reach players across Johor and Malaysia.</span><a class="btn ghost sm" rel="noopener" href="${esc(waLink('Hi AQ Smash, please list our tournament on The AQ Times.\n\nName:\nSport:\nDate:\nVenue / city:\nRegistration link:\nContact:'))}">Send us the details</a></aside>`;
 async function settingsMap() { try { const r = await db('settings?select=key,value&key=in.(sponsor_whatsapp,sponsor_contact_name)'); return Object.fromEntries(r.map((x) => [x.key, x.value])); } catch { return {}; } }
-const evItem = (e) => `<article class="ev"><div class="ev-date"><b>${Number(e.start_date.slice(8, 10))}</b><span>${['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][Number(e.start_date.slice(5, 7)) - 1]}</span></div><div class="ev-body"><span class="chip-row"><span class="ctag">${esc((EV_SPORT[e.sport] || 'Badminton').toUpperCase())}</span>${evJohor(e) ? '<span class="jb">JOHOR</span>' : ''}</span><a class="h" href="${esc(evPath(e))}"><h3>${esc(e.title)}</h3></a><div class="ev-meta">${esc(evRange(e))} · ${esc(evPlace(e))}</div></div></article>`;
-const sportsEventLd = (e) => {
-  const o = { '@type': 'SportsEvent', '@id': SITE + evPath(e), name: e.title, url: SITE + evPath(e), sport: EV_SPORT[e.sport] || 'Badminton', startDate: e.start_date, endDate: e.end_date || e.start_date,
-    eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    location: { '@type': 'Place', name: e.venue || e.city || COUNTRY[e.country] || e.country, address: { '@type': 'PostalAddress', addressLocality: e.city || undefined, addressRegion: e.state || undefined, addressCountry: e.country } },
-    description: e.description || `${EV_SPORT[e.sport] || 'Badminton'} tournament in ${evPlace(e)}.` };
-  if (e.organizer) o.organizer = { '@type': 'Organization', name: e.organizer };
-  const reg = okUrl(e.reg_url);
-  if (reg) o.offers = { '@type': 'Offer', url: reg, availability: 'https://schema.org/InStock', ...(e.reg_deadline ? { validThrough: e.reg_deadline } : {}) };
-  if (okUrl(e.image_url)) o.image = e.image_url;
-  return o;
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const evItem = (e, orgs = {}) => {
+  const o = orgs[e.organizer_id];
+  const divs = Array.isArray(e.divisions) ? e.divisions.length : 0;
+  const facts = [evRange(e), e.fee, divs ? `${divs} categories` : '', e.reg_deadline && e.reg_deadline >= myToday() ? `register by ${evDate(e.reg_deadline)}` : ''].filter(Boolean).join(' · ');
+  return `<article class="ev"><div class="ev-date"><b>${Number(e.start_date.slice(8, 10))}</b><span>${MON[Number(e.start_date.slice(5, 7)) - 1]}</span></div><div class="ev-body"><span class="chip-row"><span class="ctag">${esc((EV_SPORT[e.sport] || 'Badminton').toUpperCase())}</span>${evJohor(e) ? '<span class="jb">JOHOR</span>' : ''}</span><a class="h" href="${esc(evPath(e))}"><h3>${esc(e.title)}</h3></a><div class="ev-meta">${esc(evPlace(e))}</div><div class="ev-meta">${esc(facts)}</div>${o ? `<div class="ev-org">by <a href="${esc(orgPath(o))}">${esc(o.name)}</a> · ${esc(trustText(o))}</div>` : ''}</div></article>`;
+};
+const sportsEventLd = (e, o) => {
+  const url = SITE + evPath(e);
+  const x = { '@type': 'SportsEvent', '@id': url, name: e.title, url, sport: EV_SPORT[e.sport] || 'Badminton', startDate: e.start_date + (e.start_time && /^\d{1,2}[.:]\d{2}\s*(am|pm)?$/i.test(e.start_time) ? '' : ''), endDate: e.end_date || e.start_date,
+    eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', inLanguage: 'en-MY',
+    location: { '@type': 'Place', name: e.venue || e.city || COUNTRY[e.country] || e.country, address: { '@type': 'PostalAddress', streetAddress: e.venue || undefined, addressLocality: e.city || undefined, addressRegion: evState(e) || undefined, addressCountry: e.country } },
+    description: e.description || `${EV_SPORT[e.sport] || 'Badminton'} tournament in ${evPlace(e)}.`, image: [okUrl(e.image_url) || SITE + '/share-wide.png'] };
+  if (o) x.organizer = { '@type': 'Organization', name: o.name, url: SITE + orgPath(o), ...(o.website ? { sameAs: [o.website, o.facebook, o.instagram].filter(Boolean) } : {}) };
+  else if (e.organizer) x.organizer = { '@type': 'Organization', name: e.organizer };
+  const reg = okUrl(e.reg_url) || okUrl(e.info_url), mf = minFee(e);
+  if (reg) x.offers = { '@type': 'Offer', url: reg, availability: 'https://schema.org/InStock', ...(mf ? { price: mf.price, priceCurrency: mf.currency } : {}), ...(e.reg_deadline ? { validThrough: e.reg_deadline } : {}), validFrom: (e.created_at || '').slice(0, 10) || undefined };
+  if (Array.isArray(e.divisions) && e.divisions.length) x.subEvent = e.divisions.slice(0, 30).map((d) => ({ '@type': 'SportsEvent', name: `${e.title}: ${d.name}`, startDate: e.start_date, location: { '@type': 'Place', name: e.venue || e.city || COUNTRY[e.country] } }));
+  return x;
 };
 FAQ.tournaments = [
-  ['Where can I find badminton and pickleball tournaments in Johor?', 'The AQ Times Tournaments & Events page lists upcoming badminton, pickleball and tennis tournaments in Johor, the rest of Malaysia, Singapore, Southeast Asia and worldwide, with dates, venues, fees, registration deadlines and links to the official registration page.'],
-  ['How do I register for a tournament listed on The AQ Times?', 'Open the tournament and tap Register: it goes to the organiser\'s official registration or ticket page. The AQ Times does not take registrations or payments itself. Check fees, divisions and deadlines with the organiser.'],
-  ['How can my brand sponsor athletes, clubs or tournaments in Johor?', 'Message AQ Smash on WhatsApp from the Sponsor buttons on the Tournaments & Events page. AQ Smash connects sponsors with the 4,000+ member AmpQuartz Badminton Club, Johor state players (working with JHBA and PROTECH), community tournaments and AQ KOL creators.'],
-  ['Can I list my tournament on The AQ Times?', 'Yes, listing is free. Send the tournament name, sport, date, venue, registration link and contact to AQ Smash on WhatsApp (+60 18-595 9588) and it will be added after a quick check.'],
+  ['Where can I find badminton and pickleball tournaments in Johor?', 'The AQ Times Tournaments & Events page lists upcoming badminton, pickleball and tennis tournaments in Johor, the rest of Malaysia, Singapore, Southeast Asia and worldwide, with dates, venues, categories, fees, registration deadlines, organiser trust ratings and links to the official registration page. It is updated every day.'],
+  ['How do I register for a tournament listed on The AQ Times?', 'Open the tournament for the full summary, then tap Official event & registration: it goes to the organiser\'s own registration or ticket page. The AQ Times does not take registrations or payments itself. Confirm categories, fees and remaining slots with the organiser before paying.'],
+  ['What is AQ Trust?', 'AQ Trust is a 0–100 guide to how much public track record a tournament organiser has: websites that mention them, their own website and social pages, news coverage, past tournaments, use of a proper registration platform and a published contact. Official bodies such as BAM and BWF are marked Official body; partners checked by the AQ Smash team are marked AQ Verified. It is a guide from public information, not an endorsement.'],
+  ['How can my brand sponsor athletes, clubs or tournaments in Johor?', 'Use the Sponsor buttons on any tournament page to message AQ Smash on WhatsApp. AQ Smash connects sponsors with the 4,000+ member AmpQuartz Badminton Club, Johor state players (working with JHBA and PROTECH), community tournaments and AQ KOL creators.'],
+  ['Can I list my tournament on The AQ Times?', 'Yes, listing is free. Send the tournament name, sport, date, venue, categories, fees, registration link and contact to AQ Smash on WhatsApp (+60 18-595 9588) and it is added after a quick check.'],
 ];
+
+// hub pages: /tournaments/<place|sport|sport-place>, built from the live list so they update daily
+const MY_STATES = ['Johor', 'Kuala Lumpur', 'Selangor', 'Penang', 'Perak', 'Kedah', 'Negeri Sembilan', 'Melaka', 'Pahang', 'Kelantan', 'Terengganu', 'Sabah', 'Sarawak', 'Perlis', 'Putrajaya', 'Labuan'];
+const COUNTRY_SLUG = { malaysia: 'MY', singapore: 'SG', indonesia: 'ID', thailand: 'TH', vietnam: 'VN', philippines: 'PH' };
+function hubFilter(slug, list) {
+  const parts = String(slug || '').toLowerCase().split('-');
+  let sport = ''; if (EV_SPORT[parts[0]] && parts[0] !== 'multi') sport = parts.shift();
+  const rest = parts.join('-');
+  let where = null, name = '';
+  if (!rest) where = () => true;
+  else if (rest === 'southeast-asia') { where = (e) => SEA.includes(e.country); name = 'Southeast Asia'; }
+  else if (rest === 'worldwide') { where = () => true; name = 'worldwide'; }
+  else if (COUNTRY_SLUG[rest]) { where = (e) => e.country === COUNTRY_SLUG[rest]; name = COUNTRY[COUNTRY_SLUG[rest]]; }
+  else {
+    const st = MY_STATES.find((s) => slugify(s) === rest);
+    if (st) { where = (e) => e.country === 'MY' && evState(e).toLowerCase() === st.toLowerCase(); name = st; }
+    else {
+      const city = list.map((e) => e.city).filter(Boolean).find((c) => slugify(c) === rest);
+      if (city) { where = (e) => (e.city || '').toLowerCase() === city.toLowerCase(); name = city; }
+    }
+  }
+  if (!where || (!sport && !name)) return null;
+  return { sport, name, list: list.filter((e) => where(e) && (!sport || e.sport === sport || e.sport === 'multi')) };
+}
+function hubLinks(list) {
+  const states = [...new Set(list.filter((e) => e.country === 'MY').map(evState).filter((s) => MY_STATES.includes(s)))];
+  const cities = [...new Set(list.map((e) => e.city).filter(Boolean))].filter((c) => list.filter((e) => e.city === c).length >= 2).slice(0, 20);
+  const links = [['/tournaments/johor', 'Johor'], ['/tournaments/badminton-johor', 'Badminton in Johor'], ['/tournaments/pickleball-johor', 'Pickleball in Johor'], ['/tournaments/malaysia', 'Malaysia'], ['/tournaments/badminton-malaysia', 'Badminton in Malaysia'], ['/tournaments/pickleball-malaysia', 'Pickleball in Malaysia'], ['/tournaments/singapore', 'Singapore'], ['/tournaments/southeast-asia', 'Southeast Asia'], ['/tournaments/badminton', 'All badminton'], ['/tournaments/pickleball', 'All pickleball'], ['/tournaments/tennis', 'All tennis'],
+    ...states.filter((s) => s !== 'Johor').map((s) => [`/tournaments/${slugify(s)}`, s]), ...cities.map((c) => [`/tournaments/${slugify(c)}`, c])];
+  return links;
+}
+const hubNav = (list, current = '') => `<nav class="hub-links" aria-label="Browse tournaments">${hubLinks(list).map(([h, l]) => `<a href="${h}"${h === current ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
+function feeRange(list) {
+  const n = list.map(minFee).filter(Boolean).filter((f) => f.currency === 'MYR').map((f) => f.price);
+  return n.length ? `RM${Math.min(...n)}` + (Math.max(...n) > Math.min(...n) ? ` to RM${Math.max(...n)}` : '') : '';
+}
+async function hubPage(slug) {
+  const [all, orgs] = await Promise.all([eventsList(500), orgMap()]);
+  const hub = hubFilter(slug, all);
+  if (!hub) return null;
+  const { sport, name, list } = hub;
+  const sp = sport ? EV_SPORT[sport] : 'Badminton, pickleball & tennis';
+  const where = name === 'worldwide' || !name ? 'worldwide' : `in ${name}`;
+  const year = myToday().slice(0, 4), next = list[0];
+  const path = `/tournaments/${slug.toLowerCase()}`;
+  const fees = feeRange(list);
+  const title = `${sp} tournaments ${where} ${year}–${Number(year) + 1}: dates, fees & registration | The AQ Times`.replace(/^./, (c) => c.toUpperCase());
+  const lead = list.length ? `${list.length} upcoming ${sport ? sp.toLowerCase() : 'badminton, pickleball and tennis'} tournament${list.length === 1 ? '' : 's'} ${where}, updated daily. The next is ${next.title} on ${evRange(next)} at ${evPlace(next)}.${fees ? ` Listed entry fees run from ${fees}.` : ''}` : `No upcoming ${sport ? sp.toLowerCase() + ' ' : ''}tournaments ${where} are listed right now. The AQ Times checks for new ones every day.`;
+  const faq = [
+    [`When is the next ${sport ? sp.toLowerCase() : 'badminton or pickleball'} tournament ${where}?`, next ? `${next.title}, ${evRange(next)}, at ${evPlace(next)}.${next.reg_deadline ? ` Registration closes ${evDate(next.reg_deadline)}.` : ''}` : 'None is listed right now; the list is updated every day.'],
+    [`How many ${sport ? sp.toLowerCase() + ' ' : ''}tournaments are coming up ${where}?`, `${list.length} upcoming, as of ${evDate(myToday())}.`],
+    ...(fees ? [[`How much does it cost to enter a ${sport ? sp.toLowerCase() : ''} tournament ${where}?`.replace('  ', ' '), `Entry fees listed for upcoming tournaments ${where} run from ${fees}, usually per player for singles and per pair for doubles. Each tournament page lists its categories and fees.`]] : []),
+    ['How do I register?', 'Open a tournament for the full summary, then use its Official event & registration link to sign up with the organiser. Check the organiser\'s AQ Trust rating before paying.'],
+  ];
+  let h = `<h1 class="seo-h1">${esc(title.split(':')[0])}</h1><p class="sum">${esc(lead)}</p><p class="hint">Updated ${esc(evDate(myToday()))}. <a href="/?tab=events">Open in the app</a> to filter by country, city, sport and organiser.</p>`;
+  h += list.map((e) => evItem(e, orgs)).join('') || '';
+  h += hubNav(all, path) + sponsorHtml(await settingsMap()) + listYoursHtml() + faqHtml(faq);
+  const json = [{ '@context': 'https://schema.org', '@graph': [ORG,
+    { '@type': 'CollectionPage', '@id': SITE + path, url: SITE + path, name: title.split(' | ')[0], description: lead, isPartOf: { '@id': SITE + '/#site' }, dateModified: new Date().toISOString(), about: { '@type': 'Thing', name: `${sp} tournaments` } },
+    { '@type': 'ItemList', name: title.split(':')[0], numberOfItems: list.length, itemListElement: list.slice(0, 100).map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + evPath(e), name: e.title })) },
+    ...list.slice(0, 20).map((e) => sportsEventLd(e, orgs[e.organizer_id])),
+    crumbs([['The AQ Times', '/'], ['Tournaments & Events', '/tournaments'], [title.split(':')[0], path]]), faqLd(faq)] }];
+  return page({ title, desc: lead.slice(0, 300), path, body: h, json, robots: list.length ? INDEX : 'noindex, follow' });
+}
+
 async function tournaments() {
-  const [list, st] = await Promise.all([eventsList(), settingsMap()]);
+  const [list, st, orgs] = await Promise.all([eventsList(500), settingsMap(), orgMap()]);
   const groups = [['IN JOHOR', list.filter(evJohor)], ['ELSEWHERE IN MALAYSIA', list.filter((e) => e.country === 'MY' && !evJohor(e))], ['SINGAPORE', list.filter((e) => e.country === 'SG')],
     ['AROUND SOUTHEAST ASIA', list.filter((e) => SEA.includes(e.country) && !['MY', 'SG'].includes(e.country))], ['REST OF THE WORLD', list.filter((e) => !SEA.includes(e.country))]];
-  const title = 'Badminton & Pickleball Tournaments Johor, Malaysia 2027 | The AQ Times';
-  const desc = `Upcoming badminton, pickleball and tennis tournaments in Johor, Malaysia, Singapore and Southeast Asia: dates, venues, fees, deadlines and official registration links. ${list.length} events listed.`;
-  let h = `<h1 class="seo-h1">Tournaments &amp; Events</h1><p class="p">Upcoming badminton, pickleball and tennis tournaments, nearest to Johor first. Each one links to the organiser's official registration page. <a href="/?tab=events">Open in the app</a> to filter by country and sport.</p>`;
-  for (const [name, g] of groups) if (g.length) h += `<div class="group">${name}</div>` + g.map(evItem).join('');
+  const jb = list.filter(evJohor);
+  const title = 'Badminton & Pickleball Tournaments in Johor, Malaysia & Singapore 2027 | The AQ Times';
+  const desc = `${list.length} upcoming badminton, pickleball and tennis tournaments, ${jb.length} in Johor: dates, venues, categories, entry fees, deadlines, organiser trust ratings and official registration links. Updated daily.`;
+  let h = `<h1 class="seo-h1">Tournaments &amp; Events</h1><p class="sum">${esc(desc)}</p><p class="hint">Updated ${esc(evDate(myToday()))}. <a href="/?tab=events">Open in the app</a> to filter by country, city, sport and organiser.</p>`;
+  h += hubNav(list, '/tournaments');
+  for (const [name, g] of groups) if (g.length) h += `<div class="group">${name}</div>` + g.map((e) => evItem(e, orgs)).join('');
   if (!list.length) h += '<p class="p">No upcoming events listed yet.</p>';
   h += sponsorHtml(st) + listYoursHtml() + faqHtml(FAQ.tournaments);
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG, AQSMASH,
-    { '@type': 'CollectionPage', '@id': SITE + '/tournaments', url: SITE + '/tournaments', name: 'Tournaments & Events', isPartOf: { '@id': SITE + '/#site' }, about: ['Badminton tournaments', 'Pickleball tournaments', 'Tennis tournaments'] },
-    { '@type': 'ItemList', name: 'Upcoming tournaments', itemListElement: list.slice(0, 50).map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + evPath(e), name: e.title })) },
+    { '@type': 'CollectionPage', '@id': SITE + '/tournaments', url: SITE + '/tournaments', name: 'Tournaments & Events', description: desc, isPartOf: { '@id': SITE + '/#site' }, dateModified: new Date().toISOString(), about: ['Badminton tournaments', 'Pickleball tournaments', 'Tennis tournaments'] },
+    { '@type': 'ItemList', name: 'Upcoming tournaments', numberOfItems: list.length, itemListElement: list.slice(0, 100).map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + evPath(e), name: e.title })) },
+    ...jb.slice(0, 15).map((e) => sportsEventLd(e, orgs[e.organizer_id])),
     crumbs([['The AQ Times', '/'], ['Tournaments & Events', '/tournaments']]), faqLd(FAQ.tournaments)] }];
   return page({ title, desc, path: '/tournaments', body: h, json });
 }
+
 async function eventOne(slug) {
   const id = (UUID.exec(slug || '') || [])[1];
-  if (!id) return null;
+  if (!id) return hubPage(slug);
   const [[e], st] = await Promise.all([db(`events?select=*&id=eq.${id}&status=eq.published`), settingsMap()]);
   if (!e) return null;
   const path = evPath(e);
   if (`/tournaments/${slug}` !== path) return { redirect: path };
+  const o = e.organizer_id ? ((await db(`organizers?select=*&id=eq.${e.organizer_id}`).catch(() => []))[0] || null) : null;
   const reg = okUrl(e.reg_url), info = okUrl(e.info_url);
   const past = (e.end_date || e.start_date) < myToday();
-  const desc = `${e.title}: ${EV_SPORT[e.sport] || 'Badminton'} tournament, ${evRange(e)}, ${evPlace(e)}.${e.reg_deadline ? ` Register by ${evDate(e.reg_deadline)}.` : ''}`.slice(0, 300);
-  const rows = [['Dates', evRange(e)], ['Where', evPlace(e)], ['Sport', EV_SPORT[e.sport]], ['Level', EV_LEVEL[e.level]], ['Organiser', e.organizer], ['Entry fee', e.fee], ['Prize', e.prize], ['Register by', e.reg_deadline ? evDate(e.reg_deadline) : ''], ['Contact', e.contact]].filter(([, v]) => v);
-  let h = `<article class="seo-article"><span class="chip-row"><span class="ctag">${esc((EV_SPORT[e.sport] || 'Badminton').toUpperCase())}</span>${evJohor(e) ? '<span class="jb">JOHOR</span>' : ''}</span>
+  const divs = Array.isArray(e.divisions) ? e.divisions : [];
+  const city = e.city || evState(e) || COUNTRY[e.country] || '';
+  const desc = `${e.title}: ${EV_SPORT[e.sport] || 'Badminton'} tournament, ${evRange(e)}${e.start_time ? ' from ' + e.start_time : ''}, ${evPlace(e)}.${e.fee ? ` Entry ${e.fee}.` : ''}${divs.length ? ` ${divs.length} categories.` : ''}${e.reg_deadline ? ` Register by ${evDate(e.reg_deadline)}.` : ''}`.slice(0, 300);
+  const rows = [['Dates', evRange(e)], ['Start time', e.start_time], ['Venue', e.venue], ['City / area', [e.city, evState(e), COUNTRY[e.country] || e.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ')], ['Sport', EV_SPORT[e.sport]], ['Level', EV_LEVEL[e.level]],
+    ['Registration deadline', e.reg_deadline ? evDate(e.reg_deadline) : 'Check with the organiser'], ['Entry fee', e.fee || 'Check with the organiser'], ['Categories', e.categories || (divs.length ? `${divs.length} categories (listed below)` : '')], ['Entries / slots', e.capacity], ['Prize', e.prize], ['Organiser', e.organizer], ['Contact', e.contact]].filter(([, v]) => v);
+  const faq = [
+    [`When is ${e.title}?`, `${evRange(e)}${e.start_time ? `, starting ${e.start_time}` : ''}.`],
+    [`Where is ${e.title} held?`, `${evPlace(e)}.`],
+    ...(e.fee || divs.length ? [[`How much is the entry fee for ${e.title}?`, e.fee ? `${e.fee}.${divs.length ? ' Fees by category are listed on this page.' : ''}` : 'Fees by category are listed on this page.']] : []),
+    ...(divs.length || e.categories ? [[`What categories does ${e.title} have?`, e.categories || divs.map((d) => d.name).slice(0, 15).join('; ') + '.']] : []),
+    [`How do I register for ${e.title}?`, `${reg ? 'Use the official registration link on this page' : 'Contact the organiser'}${e.reg_deadline ? ` before ${evDate(e.reg_deadline)}` : ''}.${e.contact ? ` Contact: ${e.contact}.` : ''}`],
+    ...(o ? [[`Who organises ${e.title}?`, `${o.name}. ${trustText(o)}.${o.summary ? ' ' + o.summary : ''}`]] : []),
+  ];
+  let h = `<article class="seo-article"><nav class="seo-crumbs" aria-label="Breadcrumb"><a href="/tournaments">Tournaments</a> › <a href="/tournaments/${slugify(e.country === 'MY' && evState(e) ? evState(e) : COUNTRY[e.country] || 'worldwide')}">${esc(e.country === 'MY' && evState(e) ? evState(e) : COUNTRY[e.country] || 'Worldwide')}</a></nav>
+    <span class="chip-row"><span class="ctag">${esc((EV_SPORT[e.sport] || 'Badminton').toUpperCase())}</span>${evJohor(e) ? '<span class="jb">JOHOR</span>' : ''}</span>
     <h1 class="seo-h1">${esc(e.title)}</h1>${past ? '<p class="p"><b>This event has finished.</b></p>' : ''}
-    ${e.description ? `<p class="sum">${esc(e.description)}</p>` : ''}
-    <table class="ev-table" style="width:100%;border-collapse:collapse;margin-top:12px">${rows.map(([k, v]) => `<tr><th style="text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid #D5DEE9;font:800 11px var(--display);letter-spacing:.08em;color:#5B6B80;white-space:nowrap;vertical-align:top">${esc(k.toUpperCase())}</th><td style="padding:7px 0;border-bottom:1px solid #D5DEE9;font:500 14px/1.45 var(--sans)">${esc(v)}</td></tr>`).join('')}</table>
-    <div class="ev-actions" style="margin-top:14px">${reg && !past ? `<a class="btn" href="${esc(reg)}" rel="noopener nofollow">${/ticket/i.test(reg) ? 'Get tickets' : 'Register with the organiser'} ›</a>` : ''}${info && info !== reg ? `<a class="ev-a" href="${esc(info)}" rel="noopener nofollow">Official information</a>` : ''}</div>
-    <p class="hint" style="margin-top:10px">Details come from the organiser's published information. Check the official page for the latest divisions, fees and deadlines.</p>
-    <p class="hint" style="margin-top:16px"><a href="/tournaments">← All tournaments &amp; events</a></p></article>`;
-  h += sponsorHtml(st);
-  const json = [{ '@context': 'https://schema.org', '@graph': [ORG, sportsEventLd(e), crumbs([['The AQ Times', '/'], ['Tournaments & Events', '/tournaments'], [e.title, path]])] }];
-  return page({ title: `${e.title} (${evRange(e)}) | Tournaments | The AQ Times`.slice(0, 120), desc, path, body: h, json, robots: past ? 'noindex, follow' : INDEX });
+    <p class="sum">${esc(desc)}</p>${e.description ? `<p class="p">${esc(e.description)}</p>` : ''}
+    <table class="ev-table"><thead><tr><th>Details</th><th>Information</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+    ${divs.length ? `<h2 class="seo-h2">Categories &amp; entry fees</h2><table class="ev-table ev-div"><thead><tr><th>Category</th><th>Fee</th><th>Spots</th></tr></thead><tbody>${divs.map((d) => `<tr><td>${esc(d.name)}</td><td>${esc(d.fee || '—')}</td><td>${esc(d.spots || '—')}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${o ? `<a class="org-card" href="${esc(orgPath(o))}" style="text-decoration:none"><span class="org-k">ORGANISER</span><b>${esc(o.name)}</b><span class="org-s">${esc(trustText(o))}</span>${o.summary ? `<span class="org-s">${esc(o.summary)}</span>` : ''}<span class="ev-more">Profile and past tournaments ›</span></a>` : ''}
+    <div class="ev-cta" style="margin-top:14px">${(reg || info) && !past ? `<a class="btn dark" href="${esc(reg || info)}" rel="noopener nofollow">${reg ? 'Official event &amp; registration' : 'Official event page'} ›</a>` : ''}${info && reg && info !== reg ? `<a class="ev-a" href="${esc(info)}" rel="noopener nofollow">More official information</a>` : ''}</div>
+    <p class="hint" style="margin-top:10px">Details come from the organiser's published information and are checked daily. Confirm categories, fees and remaining slots with the organiser before paying. Last updated ${esc(day(e.updated_at || e.created_at))}.</p></article>`;
+  h += sponsorHtml(st, e.title) + faqHtml(faq);
+  const near = (await eventsList(300).catch(() => [])).filter((x) => x.id !== e.id && (x.country === e.country) && (evState(x) === evState(e) || x.city === e.city)).slice(0, 6);
+  if (near.length) h += label(`More tournaments in ${city}`) + near.map((x) => evItem(x)).join('');
+  h += `<p class="hint" style="margin-top:16px"><a href="/tournaments">← All tournaments &amp; events</a></p>`;
+  const json = [{ '@context': 'https://schema.org', '@graph': [ORG, sportsEventLd(e, o), { '@type': 'WebPage', '@id': SITE + path + '#page', url: SITE + path, name: e.title, isPartOf: { '@id': SITE + '/#site' }, dateModified: iso(e.updated_at || e.created_at), mainEntity: { '@id': SITE + path } },
+    crumbs([['The AQ Times', '/'], ['Tournaments & Events', '/tournaments'], [e.title, path]]), faqLd(faq)] }];
+  return page({ title: `${e.title} – ${evRange(e)}, ${city} | Fees, categories & registration`.slice(0, 120), desc, path, body: h, json, robots: past ? 'noindex, follow' : INDEX, modified: iso(e.updated_at || e.created_at) });
+}
+
+async function organiserPage(slug) {
+  const id = (UUID.exec(slug || '') || [])[1];
+  if (!id) return null;
+  const [o] = await db(`organizers?select=*&id=eq.${id}`);
+  if (!o) return null;
+  const path = orgPath(o);
+  if (`/organisers/${slug}` !== path) return { redirect: path };
+  const evs = await db(`events?select=*&organizer_id=eq.${id}&status=eq.published&order=start_date.desc&limit=300`);
+  const t = myToday();
+  const up = evs.filter((e) => (e.end_date || e.start_date) >= t).reverse(), past = evs.filter((e) => (e.end_date || e.start_date) < t);
+  const sg = o.signals || {};
+  const desc = `${o.name}: tournament organiser profile. ${trustText(o)}. ${up.length} upcoming and ${past.length} past tournaments on The AQ Times.${o.summary ? ' ' + o.summary : ''}`.slice(0, 300);
+  let h = `<div class="org-k">ORGANISER</div><h1 class="seo-h1">${esc(o.name)}</h1><p class="sum">${esc(trustText(o))}. ${esc(o.summary || '')}</p>`;
+  if (sg.checked) h += `<ul class="tb-l">${[[sg.sites >= 3, `Mentioned on ${sg.sites || 0} websites`], [sg.website, 'Has its own website'], [sg.facebook || sg.instagram, 'Public Facebook / Instagram page'], [sg.news > 0, `${sg.news || 0} news mentions`], [sg.past_events > 0, `${sg.past_events || 0} past tournaments found`], [sg.platform, 'Uses a proper registration platform'], [sg.contact, 'Publishes a contact']].map(([ok, txt]) => `<li class="${ok ? 'tb-ok' : 'tb-no'}">${ok ? '✓' : '–'} ${esc(txt)}</li>`).join('')}</ul><p class="hint">AQ Trust last checked ${esc(sg.checked)}. A guide from public information, not an endorsement.</p>`;
+  h += label(`Upcoming tournaments · ${up.length}`) + (up.map((e) => evItem(e)).join('') || '<p class="p">None listed right now.</p>');
+  h += label(`Past tournaments · ${past.length}`, 'navy') + (past.map((e) => `<div class="past"><b>${esc(e.title)}</b><span>${esc(evRange(e))} · ${esc(evPlace(e))}</span>${okUrl(e.source_url) ? `<a href="${esc(e.source_url)}" rel="noopener nofollow">Source</a>` : ''}</div>`).join('') || '<p class="p">None found yet.</p>');
+  const json = [{ '@context': 'https://schema.org', '@graph': [ORG,
+    { '@type': o.kind === 'official' ? 'SportsOrganization' : 'Organization', '@id': SITE + path, name: o.name, url: SITE + path, description: o.summary || undefined, sameAs: [o.website, o.facebook, o.instagram].filter(okUrl), areaServed: o.state || COUNTRY[o.country] || undefined,
+      event: up.slice(0, 20).map((e) => ({ '@id': SITE + evPath(e) })) },
+    ...up.slice(0, 10).map((e) => sportsEventLd(e, o)), crumbs([['The AQ Times', '/'], ['Tournaments & Events', '/tournaments'], [o.name, path]])] }];
+  return page({ title: `${o.name}: tournaments, AQ Trust rating & past events | The AQ Times`.slice(0, 120), desc, path, body: h, json, robots: evs.length ? INDEX : 'noindex, follow' });
+}
+
+// machine-readable: RSS of new listings, iCal for calendars, JSON for apps and AI agents
+async function eventsFeed() {
+  const list = (await eventsList(300)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 60);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>The AQ Times: Tournaments &amp; Events</title>
+<link>${SITE}/tournaments</link>
+<atom:link href="${SITE}/tournaments/feed.xml" rel="self" type="application/rss+xml"/>
+<description>New badminton, pickleball and tennis tournaments in Johor, Malaysia, Singapore and beyond. Updated daily.</description>
+<language>en-my</language>
+<lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+${list.map((e) => `<item><title>${xml(`${e.title} (${evRange(e)}, ${e.city || evState(e) || COUNTRY[e.country] || ''})`)}</title><link>${xml(SITE + evPath(e))}</link><guid isPermaLink="true">${xml(SITE + evPath(e))}</guid><category>${xml(EV_SPORT[e.sport] || 'Badminton')}</category><pubDate>${new Date(e.created_at).toUTCString()}</pubDate><description>${xml(`${evRange(e)} · ${evPlace(e)}${e.fee ? ' · ' + e.fee : ''}${e.reg_deadline ? ' · register by ' + evDate(e.reg_deadline) : ''}. ${e.description || ''}`)}</description></item>`).join('\n')}
+</channel>
+</rss>
+`;
+}
+async function eventsIcs() {
+  const list = await eventsList(500);
+  const d8 = (s) => String(s).replace(/-/g, '');
+  const plus1 = (s) => new Date(new Date(s + 'T00:00:00Z').getTime() + 864e5).toISOString().slice(0, 10);
+  const esci = (s) => String(s || '').replace(/[\\;,]/g, (c) => '\\' + c).replace(/\r?\n/g, '\\n');
+  const fold = (l) => l.length <= 74 ? l : l.match(/.{1,74}/g).join('\r\n ');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//The AQ Times//Tournaments//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:AQ Times tournaments', 'X-WR-TIMEZONE:Asia/Kuala_Lumpur', 'REFRESH-INTERVAL;VALUE=DURATION:PT12H',
+    ...list.flatMap((e) => ['BEGIN:VEVENT', `UID:${e.id}@aqtimes.news`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d8(e.start_date)}`, `DTEND;VALUE=DATE:${d8(plus1(e.end_date || e.start_date))}`, `SUMMARY:${esci(e.title)}`, `LOCATION:${esci(evPlace(e))}`, `URL:${SITE + evPath(e)}`, `DESCRIPTION:${esci(`${e.fee ? 'Entry ' + e.fee + '. ' : ''}${e.reg_deadline ? 'Register by ' + evDate(e.reg_deadline) + '. ' : ''}${e.description || ''}\n${SITE + evPath(e)}`)}`, 'END:VEVENT']),
+    'END:VCALENDAR'];
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
+async function eventsJson() {
+  const [list, orgs] = await Promise.all([eventsList(500), orgMap()]);
+  return JSON.stringify({ source: 'The AQ Times', url: SITE + '/tournaments', updated: new Date().toISOString(), count: list.length,
+    events: list.map((e) => { const o = orgs[e.organizer_id]; return { title: e.title, url: SITE + evPath(e), sport: e.sport, level: e.level, start_date: e.start_date, end_date: e.end_date || e.start_date, start_time: e.start_time || null, venue: e.venue || null, city: e.city || null, state: evState(e) || null, country: e.country, fee: e.fee || null, categories: Array.isArray(e.divisions) && e.divisions.length ? e.divisions : e.categories || null, prize: e.prize || null, registration_deadline: e.reg_deadline || null, registration_url: okUrl(e.reg_url) || okUrl(e.info_url) || null, organiser: o ? { name: o.name, url: SITE + orgPath(o), aq_trust: trustKey(o), aq_trust_score: o.trust_score } : e.organizer || null }; }) }, null, 1);
+}
+async function llmsEvents() {
+  const [list, orgs] = await Promise.all([eventsList(200), orgMap()]);
+  return list.map((e) => { const o = orgs[e.organizer_id]; return `### ${e.title}\n\nURL: ${SITE + evPath(e)}\nSport: ${EV_SPORT[e.sport] || 'Badminton'}\nDates: ${evRange(e)}${e.start_time ? ', from ' + e.start_time : ''}\nWhere: ${evPlace(e)}${e.fee ? `\nEntry fee: ${e.fee}` : ''}${e.reg_deadline ? `\nRegister by: ${evDate(e.reg_deadline)}` : ''}${Array.isArray(e.divisions) && e.divisions.length ? `\nCategories: ${e.divisions.map((d) => d.name + (d.fee ? ` (${d.fee})` : '')).join('; ')}` : e.categories ? `\nCategories: ${e.categories}` : ''}${e.prize ? `\nPrize: ${e.prize}` : ''}${o ? `\nOrganiser: ${o.name}, ${trustText(o)}` : e.organizer ? `\nOrganiser: ${e.organizer}` : ''}${okUrl(e.reg_url) ? `\nOfficial registration: ${e.reg_url}` : ''}${e.description ? `\n\n${e.description}` : ''}`; }).join('\n\n');
 }
 
 // ---------- router ----------
@@ -574,7 +767,11 @@ module.exports = async (req, res) => {
       case 'llms-full': return send(200, 'text/plain; charset=utf-8', await llmsFull());
       case 'update': { const h = await updateOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Update not found | The AQ Times', desc: 'This update is no longer available.', path: '/updates', body: '<h1 class="seo-h1">This update is no longer available</h1><p class="p"><a href="/updates">See all AQ Smash updates</a></p>', robots: 'noindex' })); }
       case 'tournaments': return send(200, 'text/html; charset=utf-8', await tournaments());
-      case 'event': { const h = await eventOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Event not found | The AQ Times', desc: 'This event is no longer listed.', path: '/tournaments', body: '<h1 class="seo-h1">This event is no longer listed</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }
+      case 'event': { const h = await eventOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Page not found | The AQ Times', desc: 'This event or page is not listed.', path: '/tournaments', body: '<h1 class="seo-h1">This event is no longer listed</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }
+      case 'organiser': { const h = await organiserPage(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Organiser not found | The AQ Times', desc: 'This organiser is no longer listed.', path: '/tournaments', body: '<h1 class="seo-h1">Organiser not found</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }
+      case 'events-feed': return send(200, 'application/rss+xml; charset=utf-8', await eventsFeed());
+      case 'events-ics': return send(200, 'text/calendar; charset=utf-8', await eventsIcs());
+      case 'events-json': return send(200, 'application/json; charset=utf-8', await eventsJson());
       case 'sitemap': return send(200, 'application/xml; charset=utf-8', await sitemap());
       case 'feed': return send(200, 'application/rss+xml; charset=utf-8', await feed());
       case 'llms': return send(200, 'text/plain; charset=utf-8', await llms());

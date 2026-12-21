@@ -69,6 +69,22 @@
       "destination": "/api/seo?page=news&sport=:sport"
     },
     {
+      "source": "/tournaments/feed.xml",
+      "destination": "/api/seo?page=events-feed"
+    },
+    {
+      "source": "/tournaments.ics",
+      "destination": "/api/seo?page=events-ics"
+    },
+    {
+      "source": "/tournaments.json",
+      "destination": "/api/seo?page=events-json"
+    },
+    {
+      "source": "/organisers/:slug",
+      "destination": "/api/seo?page=organiser&slug=:slug"
+    },
+    {
       "source": "/tournaments",
       "destination": "/api/seo?page=tournaments"
     },
