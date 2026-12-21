@@ -34,6 +34,7 @@ const AQSMASH = {
   location: { '@type': 'Place', name: 'Mount Austin, Johor Bahru', address: { '@type': 'PostalAddress', addressLocality: 'Johor Bahru', addressRegion: 'Johor', addressCountry: 'MY' } },
 };
 const WA = '60185959588';
+const COMMUNITY = 'https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy'; // AQ Smash WhatsApp community: where every "Join" button goes
 const waLink = (msg) => `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
 const VENUES = ['Austin Sports Hub', 'Rally 7', 'Bubble Sports'];
 // questions people (and AI assistants) ask; shown on the page and marked up as FAQPage
@@ -43,7 +44,7 @@ const FAQ = {
     ['Who runs The AQ Times?', 'The AQ Times is published for the AQ Smash community. AQ Smash announcements are written by the AQ Smash team; news items are short summaries with the original outlet credited on each story.'],
     ['How often is The AQ Times updated?', 'News is collected automatically several times an hour. AQ Smash announcements appear the moment the team posts them, and the app shows new stories live without refreshing.'],
     ['What is AQ Smash?', 'AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members), runs the premium PRIND flagship store and Malaysia\'s first Kumpoo flagship store in Mount Austin, and works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players and the community. Its AQ KOL creator team makes content for brands and businesses.'],
-    ['How do I join AQ Smash or the AmpQuartz Badminton Club?', 'Message AQ Smash on WhatsApp at +60 18-595 9588. The team will share session times, membership and upcoming events.'],
+    ['How do I join AQ Smash or the AmpQuartz Badminton Club?', 'Join the AQ Smash WhatsApp community (link on every page of The AQ Times) to get session times, membership details and upcoming events, or message AQ Smash on WhatsApp at +60 18-595 9588.'],
     ['Can I install The AQ Times as an app?', 'Yes. Open aqtimes.news on your phone and choose "Add to Home Screen" (iPhone) or "Install app" (Android). It works like an app and is free.'],
   ],
   badminton: [
@@ -114,7 +115,7 @@ function ctaHref(a) {
 const NAV = [['/', 'Today'], ['/news/badminton', 'Badminton'], ['/news/pickleball', 'Pickleball'], ['/news/tennis', 'Tennis'], ['/updates', 'AQ Smash'], ['/about', 'About']];
 const INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 // every page ends with a way into the community: search visitor -> AQ Smash member
-const joinBox = (msg = 'Hi AQ Smash! I found you on The AQ Times and would like to join.') => `<aside class="seo-join"><b>Play with the AQ Smash community</b><p>Join 4,000+ members of the AmpQuartz Badminton Club. Social sessions in Johor Bahru at ${esc(VENUES.join(', '))}. Growing into pickleball and tennis too.</p><a class="btn" href="${esc(waLink(msg))}" rel="noopener">Join on WhatsApp</a></aside>`;
+const joinBox = () => `<aside class="seo-join"><b>Play with the AQ Smash community</b><p>Join 4,000+ members of the AmpQuartz Badminton Club. Social sessions in Johor Bahru at ${esc(VENUES.join(', '))}. Growing into pickleball and tennis too.</p><a class="btn" href="${COMMUNITY}" rel="noopener">Join our WhatsApp community</a></aside>`;
 function page({ title, desc, path, body, json, robots = INDEX, image, type = 'website', published, modified, section }) {
   const url = SITE + path;
   return `<!doctype html>
@@ -355,7 +356,8 @@ async function about() {
     <ul class="points"><li>Runs the premium <b>PRIND flagship store</b> and <b>Malaysia's first Kumpoo flagship store</b>, both in Mount Austin, Johor Bahru.</li>
     <li>Works with the <b>Johor Badminton Association (JHBA)</b> and <b>PROTECH</b> to support Johor state players and the badminton community.</li>
     <li><b>AQ KOL</b>, the AQ Smash creator team, makes content for brands and businesses.</li></ul>
-    <p class="p">Contact: WhatsApp <a href="${esc(waLink('Hi AQ Smash! I found you on The AQ Times.'))}" rel="noopener">+60 18-595 9588</a> · Website <a href="https://aqsmash.com/" rel="noopener">aqsmash.com</a></p>`;
+    <p class="p"><a class="btn" href="${COMMUNITY}" rel="noopener">Join the AQ Smash WhatsApp community</a></p>
+    <p class="p">Enquiries: WhatsApp <a href="${esc(waLink('Hi AQ Smash! I found you on The AQ Times.'))}" rel="noopener">+60 18-595 9588</a> · Website <a href="https://aqsmash.com/" rel="noopener">aqsmash.com</a></p>`;
   h += faqHtml(FAQ.about.concat(FAQ.badminton.slice(0, 1)), 'Frequently asked questions');
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG, AQSMASH,
     { '@type': 'AboutPage', '@id': SITE + '/about', url: SITE + '/about', name: title, description: desc, inLanguage: 'en-MY', isPartOf: { '@id': SITE + '/#site' }, about: [{ '@id': SITE + '/#org' }, { '@id': SITE + '/#aqsmash' }] },
@@ -458,7 +460,7 @@ ${list.map((s) => `- [${s.title.replace(/[\[\]]/g, '')}](${storyUrl(s)}) (${spor
 
 ## About AQ Smash
 
-AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members; sessions at ${VENUES.join(', ')}), runs the premium PRIND flagship and Malaysia's first Kumpoo flagship store in Mount Austin, works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players, and its AQ KOL creator team makes content for brands and businesses. Join on WhatsApp: +60 18-595 9588. Website: https://aqsmash.com/
+AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members; sessions at ${VENUES.join(', ')}), runs the premium PRIND flagship and Malaysia's first Kumpoo flagship store in Mount Austin, works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players, and its AQ KOL creator team makes content for brands and businesses. Join the WhatsApp community: https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy · Enquiries: WhatsApp +60 18-595 9588. Website: https://aqsmash.com/
 `;
 }
 
