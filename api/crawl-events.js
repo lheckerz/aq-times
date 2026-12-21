@@ -138,12 +138,25 @@ const GENERIC = /corporate\.bwfbadminton\.com\/events\/calendar|news\.google\.co
 const pageText = (html) => String(html).replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi, '\n').replace(/<\/t[dh]>/gi, ' | ').replace(/<a [^>]*href="([^"]+)"[^>]*>/gi, ' [$1] ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
 function json(txt) { try { return JSON.parse((/\{[\s\S]*\}/.exec(txt || '') || ['{}'])[0]); } catch { return {}; } }
 
+// page text: through Firecrawl when a key is set (gets past bot walls, renders JS), else a plain fetch
+async function readPage(url) {
+  if (process.env.FIRECRAWL_API_KEY) {
+    try {
+      const r = await fetch('https://api.firecrawl.dev/v2/scrape', { method: 'POST', headers: { Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, formats: ['markdown'], onlyMainContent: true, maxAge: 86400000 }), signal: AbortSignal.timeout(25000) });
+      const j = await r.json();
+      const md = j && j.data && j.data.markdown;
+      if (md) return md;
+    } catch {}
+  }
+  return pageText(await get(url));
+}
 async function enrichOne(token, e) {
   const url = [e.source_url, e.reg_url, e.info_url].find((u) => /^https?:\/\//.test(u || '') && !GENERIC.test(u) && !/facebook\.com|instagram\.com|threads\./i.test(u));
   let patch = {};
   if (url) {
     try {
-      const text = pageText(await get(url)).slice(0, 14000);
+      const text = (await readPage(url)).slice(0, 14000);
       const sys = `You read a sports tournament web page and pull out facts for a listings site. Use ONLY what the page states; leave a field empty if it is not stated. Never invent numbers.
 Return JSON only: {"divisions":[{"name":"category / division name","fee":"e.g. RM238 per pair","spots":"e.g. 32 pairs, or empty"}],"fee":"short fee summary, e.g. RM88–RM338 per pair","prize":"prize pool if stated","start_time":"e.g. 8.00am","capacity":"total entries/slots if stated","categories":"one line listing the category types, e.g. Men's/Women's/Mixed doubles, U10–U12 juniors","contact":"name and phone if stated","organizer":"organising club, company or association if stated","reg_deadline":"YYYY-MM-DD if stated","reg_url":"the direct registration link if the page links to one","description":"2 factual sentences summarising the tournament"}`;
       patch = json(await ai(token, [{ role: 'system', content: sys }, { role: 'user', content: `Tournament: ${e.title}\nPage: ${url}\n\n${text}` }]));
@@ -210,7 +223,7 @@ async function rallysport(token) {
   const pages = months.flatMap((m) => [['malaysia', 'MY', m], ['singapore', 'SG', m]]);
   const res = await Promise.all(pages.map(async ([c, cc, m]) => {
     let text = '';
-    try { text = pageText(await get(`https://www.rallysport.app/badminton-tournaments/${c}/${m}`)).slice(0, 15000); } catch { return []; }
+    try { text = (await readPage(`https://www.rallysport.app/badminton-tournaments/${c}/${m}`)).slice(0, 15000); } catch { return []; }
     if (!/tournament/i.test(text)) return [];
     const sys = `This is RallySport's calendar of badminton tournaments in ${c === 'malaysia' ? 'Malaysia' : 'Singapore'} for ${m} (year-month). Each entry shows day(s), name, organiser · venue · city/state · fee, entry status and closing date, and a link [url].
 Return JSON only: {"events":[{"title":"","organizer":"","venue":"","city":"","state":"","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD or empty","fee":"e.g. From MYR 80 per player","reg_deadline":"YYYY-MM-DD or empty","info_url":"the entry's rallysport event link","entries_closed":false}]}. Closing dates without a year fall before the event date. Use only what is shown.`;
