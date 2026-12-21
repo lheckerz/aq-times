@@ -2,7 +2,9 @@
 // 1. PickleBase RSS: every Malaysian pickleball tournament, structured, goes live straight away.
 // 2. Google News search (English + Malay) for badminton / pickleball / tennis tournaments in Johor, Malaysia and Singapore:
 //    an AI model pulls out only events with a clear date; those wait as "pending" until an admin approves them in /admin.
-// Facebook and Instagram posts can't be read directly; public ones reach us through these searches.
+// 3. Web search (Firecrawl when FIRECRAWL_API_KEY is set, else DuckDuckGo) for Facebook / Instagram posts and
+//    registration forms (Jotform, Google Forms): that's where most Johor club tournaments are announced. Also "pending".
+// Facebook and Instagram can't be read directly; public posts reach us through these searches.
 const DB = 'https://phucvubabltiicbyynxj.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_xKWRbMXn5vKRTHiN0g8HkQ_SiP2bZjM';
 const MODELS = (process.env.AQ_AI_MODELS || 'anthropic/claude-haiku-5.5,anthropic/claude-haiku-4.5,google/gemini-3.5-flash-lite,google/gemini-2.5-flash-lite,deepseek/deepseek-v4-flash').split(',').map((m) => m.trim()).filter(Boolean);
@@ -57,6 +59,38 @@ async function news() {
   return out.slice(0, 60);
 }
 
+const WEB_QUERIES = [
+  'badminton tournament Johor 2027 registration', 'kejohanan badminton Johor 2027', '柔佛 羽毛球 比赛 2027 报名',
+  'pickleball tournament Johor 2027', 'site:form.jotform.com badminton Johor', 'site:facebook.com badminton tournament Johor 2027 registration',
+  'site:instagram.com badminton tournament Johor Bahru 2027',
+];
+async function webSearch(q) {
+  if (process.env.FIRECRAWL_API_KEY) {
+    const r = await fetch('https://api.firecrawl.dev/v2/search', { method: 'POST', headers: { Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q, limit: 10, tbs: 'qdr:m', location: 'Malaysia' }), signal: AbortSignal.timeout(15000) });
+    const j = await r.json();
+    return ((j.data && (j.data.web || j.data)) || []).map((x) => ({ title: x.title || '', link: x.url || '', snippet: (x.description || '').slice(0, 400) }));
+  }
+  const html = await get(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}&kl=my-en&df=m`);
+  const out = [];
+  for (const m of html.matchAll(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g)) {
+    let link = m[1].replace(/&amp;/g, '&');
+    const u = /[?&]uddg=([^&]+)/.exec(link); if (u) link = decodeURIComponent(u[1]);
+    if (link.startsWith('//')) link = 'https:' + link;
+    out.push({ title: dec(m[2]), link, snippet: dec(m[3]).slice(0, 400) });
+  }
+  return out;
+}
+async function web() {
+  const seen = new Set(), out = [];
+  const res = await Promise.allSettled(WEB_QUERIES.map(webSearch));
+  for (const r of res) if (r.status === 'fulfilled') for (const it of r.value.slice(0, 10)) {
+    if (!it.link || seen.has(it.link) || !/\b(202[6-9])\b|registration|register|daftar|报名/i.test(it.title + ' ' + it.snippet)) continue;
+    seen.add(it.link); out.push(it);
+  }
+  return out.slice(0, 50);
+}
+
 async function ai(token, messages) {
   for (const model of MODELS) {
     try {
@@ -75,12 +109,18 @@ async function extract(token, list) {
   if (!list.length || !token) return [];
   const sys = `You extract UPCOMING racket-sport tournaments (badminton, pickleball, tennis) from news headlines. Today is ${today()}.
 Only include an event when the headline or snippet names the tournament AND gives (or clearly implies) its date, and the date is today or later. Never guess a date. Skip results, match reports, player news and past events.
-Return JSON only: {"events":[{"title":"","sport":"badminton|pickleball|tennis","level":"community|state|national|international|world","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD or empty","city":"","state":"","country":"ISO2","venue":"","organizer":"","description":"one factual sentence","info_url":"the item's link"}]}. If none, {"events":[]}.`;
+Items may be news headlines, Facebook/Instagram posts or registration forms. Fill fee, reg_deadline and contact only when the text states them.
+Return JSON only: {"events":[{"title":"","sport":"badminton|pickleball|tennis","level":"community|state|national|international|world","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD or empty","city":"","state":"","country":"ISO2","venue":"","organizer":"","description":"one factual sentence","fee":"","reg_deadline":"YYYY-MM-DD or empty","contact":"","info_url":"the item's link"}]}. If none, {"events":[]}.`;
   const txt = await ai(token, [{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify(list) }]);
   try {
     const j = JSON.parse((/\{[\s\S]*\}/.exec(txt) || ['{}'])[0]);
     return (j.events || []).filter((e) => e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.start_date || '') && e.start_date >= today())
-      .map((e) => ({ ...e, end_date: /^\d{4}-\d{2}-\d{2}$/.test(e.end_date || '') ? e.end_date : '', country: String(e.country || 'MY').toUpperCase().slice(0, 2), reg_url: '', source_url: e.info_url || '', status: 'pending' }));
+      .map((e) => {
+        const link = e.info_url || '';
+        const isForm = /jotform\.com|forms\.gle|docs\.google\.com\/forms|forms\.office\.com|ticket2u|eventbrite|thepicklebase/i.test(link);
+        return { ...e, end_date: /^\d{4}-\d{2}-\d{2}$/.test(e.end_date || '') ? e.end_date : '', reg_deadline: /^\d{4}-\d{2}-\d{2}$/.test(e.reg_deadline || '') ? e.reg_deadline : '',
+          country: String(e.country || 'MY').toUpperCase().slice(0, 2), reg_url: isForm ? link : '', source_url: link, status: 'pending' };
+      });
   } catch { return []; }
 }
 
@@ -96,7 +136,11 @@ module.exports = async (req, res) => {
   const token = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   const report = {};
   try { report.picklebase = await ingest(await picklebase()); } catch (e) { report.picklebase = { error: String(e.message || e) }; }
-  try { const n = await news(); report.newsItems = n.length; report.news = await ingest(await extract(token, n)); } catch (e) { report.news = { error: String(e.message || e) }; }
+  const [n, w] = await Promise.all([news().catch(() => []), web().catch((e) => { report.webError = String(e.message || e); return []; })]);
+  report.newsItems = n.length; report.webItems = w.length; report.webSource = process.env.FIRECRAWL_API_KEY ? 'firecrawl' : 'duckduckgo';
+  const [en, ew] = await Promise.all([extract(token, n), extract(token, w)]);
+  try { report.news = await ingest(en); } catch (e) { report.news = { error: String(e.message || e) }; }
+  try { report.web = await ingest(ew); } catch (e) { report.web = { error: String(e.message || e) }; }
   console.log('crawl-events', JSON.stringify(report));
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control', 'no-store');
