@@ -15,7 +15,10 @@ const QUERIES = [
 const dec = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const tag = (x, t) => dec((new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`).exec(x) || [])[1]);
 const items = (xml) => (String(xml).match(/<item>[\s\S]*?<\/item>/g) || []);
-const titleCase = (t) => (t === t.toUpperCase() && /[A-Z]{4}/.test(t)) ? t.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\bDupr\b/g, 'DUPR') : t;
+// SHOUTED TITLES -> Title Case, keeping acronyms (DUPR, DDPSC, PCKT) and not capitalising after apostrophes
+const KEEP = new Set(['DUPR', 'BWF', 'BAM', 'JHBA', 'SEA', 'KL', 'JB', 'MY', 'SG', 'ATP', 'PJ', 'MPA', 'U18', 'U15', 'U12']);
+const word = (w) => (KEEP.has(w) || !/[AEIOUY]/.test(w.replace(/[^A-Z]/g, '')) && /[A-Z]{2}/.test(w)) ? w : w.charAt(0) + w.slice(1).toLowerCase();
+const titleCase = (t) => (t === t.toUpperCase() && /[A-Z]{4}/.test(t)) ? t.split(/(\s+)/).map((w) => /\S/.test(w) ? word(w) : w).join('') : t;
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
 async function get(url) {
@@ -34,9 +37,10 @@ async function picklebase() {
     const parts = m[1].split(',').map((s) => s.trim()).filter(Boolean);
     const state = parts.length > 1 ? parts[parts.length - 1] : '';
     const city = parts.length > 2 ? parts[parts.length - 2] : parts[0] || '';
-    const venue = parts[0] && parts[0].toLowerCase() !== city.toLowerCase() ? parts[0] : '';
-    out.push({ title, sport: 'pickleball', level: 'community', start_date: m[2], city: titleCase(city.replace(/\b\w/g, (c) => c.toUpperCase())), state, country: 'MY', venue,
-      description: `Pickleball tournament${venue ? ' at ' + venue : ''}${city ? ', ' + city : ''}. Divisions, fees and deadline on the registration page.`,
+    const venue = parts[0] || '';
+    const realCity = city && city.toLowerCase() !== venue.toLowerCase() ? city.replace(/\b\w/g, (c) => c.toUpperCase()) : '';
+    out.push({ title, sport: 'pickleball', level: 'community', start_date: m[2], city: realCity, state, country: 'MY', venue,
+      description: `Pickleball tournament${venue ? ' at ' + venue : ''}${realCity && realCity !== venue ? ', ' + realCity : ''}. Divisions, fees and deadline on the registration page.`,
       reg_url: link, info_url: link, source_url: link, status: 'published' });
   }
   return out;
