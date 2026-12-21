@@ -121,8 +121,28 @@ export const ICONS = {
   more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
 };
 
+// Installed apps can stay open for days, so check for a new release whenever the app comes back to the screen
+// (and every 10 minutes while it's open) and reload into it. Never mid-typing.
 export function registerSW() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if (!('serviceWorker' in navigator)) return;
+  let reg = null, loaded = null, pending = false;
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((r) => { reg = r; }).catch(() => {});
+  const live = () => fetch('/api/version', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.v).catch(() => null);
+  const busy = () => { const a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'button')); };
+  const apply = async () => {
+    if (busy()) { pending = true; return; }
+    try { if (reg) await reg.update(); } catch {}
+    location.reload();
+  };
+  const check = async () => {
+    const v = await live(); if (!v) return;
+    if (!loaded) { loaded = v; return; }
+    if (v !== loaded) apply();
+  };
+  check();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') (pending ? apply() : check()); });
+  window.addEventListener('focus', () => { if (pending) apply(); });
+  setInterval(check, 10 * 60 * 1000);
 }
 
 // ---------- story summaries & duplicate checks (mirror of supabase/functions/_shared/summarize.ts) ----------
