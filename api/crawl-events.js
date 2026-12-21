@@ -171,6 +171,7 @@ async function trustOne(token, o) {
     webSearch(`"${o.name}"`).catch(() => []), webSearch(`${o.name} ${sport} tournament`).catch(() => []),
     get(`https://news.google.com/rss/search?q=${encodeURIComponent('"' + o.name + '"')}&hl=en-MY&gl=MY&ceid=MY:en`).catch(() => ''),
   ]);
+  if (!a.length && !b.length) return { name: o.name, skipped: 'web search unavailable: add FIRECRAWL_API_KEY in Vercel' };
   const seen = new Set(), results = [];
   for (const r of a.concat(b)) if (r.link && !seen.has(r.link)) { seen.add(r.link); results.push(r); }
   const words = o.name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/club|sports?|badminton|pickleball|tennis|malaysia|johor|the|and|association/.test(w));
@@ -217,8 +218,8 @@ Return JSON only: {"events":[{"title":"","organizer":"","venue":"","city":"","st
     return (j.events || []).filter((e) => e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.start_date || '') && e.start_date >= today()).map((e) => ({
       title: e.title, sport: 'badminton', level: 'community', start_date: e.start_date, end_date: /^\d{4}-\d{2}-\d{2}$/.test(e.end_date || '') ? e.end_date : '',
       city: e.city || '', state: e.state || (cc === 'SG' ? '' : ''), country: cc, venue: e.venue || '', organizer: e.organizer || '', fee: e.fee || '',
-      reg_deadline: /^\d{4}-\d{2}-\d{2}$/.test(e.reg_deadline || '') ? e.reg_deadline : '', info_url: /^https:\/\/www\.rallysport\.app\//.test(e.info_url || '') ? e.info_url : '',
-      source_url: /^https:\/\/www\.rallysport\.app\//.test(e.info_url || '') ? e.info_url : `https://www.rallysport.app/badminton-tournaments/${c}/${m}`,
+      reg_deadline: /^\d{4}-\d{2}-\d{2}$/.test(e.reg_deadline || '') ? e.reg_deadline : '', info_url: /^https:\/\/www\.rallysport\.app\//.test(e.info_url || '') ? e.info_url : `https://www.rallysport.app/badminton-tournaments/${c}/${m}`,
+      source_url: /^https:\/\/www\.rallysport\.app\//.test(e.info_url || '') ? e.info_url : '',
       description: `${e.entries_closed ? 'Entries closed. ' : ''}Badminton tournament${e.venue ? ' at ' + e.venue : ''}${e.city ? ', ' + e.city : ''}${e.organizer ? ', organised by ' + e.organizer : ''}.`, status: 'published',
     }));
   }));
