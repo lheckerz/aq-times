@@ -479,7 +479,7 @@ const EV_SPORT = { badminton: 'Badminton', pickleball: 'Pickleball', tennis: 'Te
 const EV_LEVEL = { community: 'Open / community', state: 'State', national: 'National', international: 'International', world: 'World Tour / major' };
 const evJohor = (e) => e.country === 'MY' && (JOHOR_RE.test(e.state || '') || JOHOR_RE.test(e.city || '') || JOHOR_RE.test(e.venue || ''));
 const evPath = (e) => `/tournaments/${slugify(e.title).replace(/^update$/, 'event')}-${e.id}`;
-const evPlace = (e) => [e.venue && e.venue !== e.city ? e.venue : '', e.city, e.state && e.state !== e.city ? e.state : '', COUNTRY[e.country] || e.country].filter(Boolean).join(', ');
+const evPlace = (e) => [e.venue && e.venue !== e.city ? e.venue : '', e.venue && e.city && e.venue.toLowerCase().includes(e.city.toLowerCase()) ? '' : e.city, e.state && e.state !== e.city ? e.state : '', COUNTRY[e.country] || e.country].filter(Boolean).join(', ');
 const evDate = (d) => new Date(d + 'T00:00:00+08:00').toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' });
 const evRange = (e) => !e.end_date || e.end_date === e.start_date ? evDate(e.start_date) : `${evDate(e.start_date)} to ${evDate(e.end_date)}`;
 const okUrl = (u) => /^https?:\/\//i.test(String(u || '')) ? u : '';

@@ -80,7 +80,7 @@ function range(e) {
 const daysTo = (s) => Math.ceil((d(s) - Date.now()) / 864e5);
 const slug = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'event';
 export const eventPath = (e) => `/tournaments/${slug(e.title)}-${e.id}`;
-const place = (e) => [e.venue && e.venue !== e.city ? e.venue : '', e.city, e.state && e.state !== e.city ? e.state : '', COUNTRY[e.country] || e.country].filter(Boolean).join(', ');
+const place = (e) => [e.venue && e.venue !== e.city ? e.venue : '', e.venue && e.city && e.venue.toLowerCase().includes(e.city.toLowerCase()) ? '' : e.city, e.state && e.state !== e.city ? e.state : '', COUNTRY[e.country] || e.country].filter(Boolean).join(', ');
 const safeUrl = (u) => /^https?:\/\//i.test(String(u || '')) ? u : '';
 function contactLink(c) {
   c = String(c || '').trim(); if (!c) return '';
