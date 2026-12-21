@@ -19,14 +19,36 @@ export const ev = {
   scope: LS.get('aq.evScope', 'near'),    // near | johor | MY | SG | SEA | world | XX (country)
   sport: LS.get('aq.evSport', 'all'),
   city: LS.get('aq.evCity', ''),
+  org: '', orgs: {},
   settings: {},
 };
 
 export async function loadEvents() {
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // Malaysia date
-  const { data } = await sb.from('events').select('*').or(`end_date.gte.${today},and(end_date.is.null,start_date.gte.${today})`).order('start_date').limit(400);
-  ev.list = data || []; ev.loaded = true;
+  const [{ data }, { data: orgs }] = await Promise.all([
+    sb.from('events').select('*').eq('history', false).or(`end_date.gte.${today},and(end_date.is.null,start_date.gte.${today})`).order('start_date').limit(500),
+    sb.from('organizers').select('*').limit(1000),
+  ]);
+  ev.list = data || []; ev.orgs = Object.fromEntries((orgs || []).map((o) => [o.id, o])); ev.loaded = true;
 }
+
+// ---------- AQ Trust ----------
+const TRUST = {
+  official: ['Official body', '#12263F', '#fff', 'A governing body or official organising committee.'],
+  verified: ['AQ Verified', '#43A055', '#12263F', 'Checked and confirmed by the AQ Smash team.'],
+  established: ['Established', '#21558A', '#fff', 'A solid public track record: websites, social pages, past tournaments.'],
+  known: ['Known organiser', '#DDF1E2', '#1F5E2D', 'Some public track record. Worth a quick check before paying.'],
+  new: ['Not yet verified', '#FFE9A8', '#12263F', 'Little public information found yet. Confirm details directly before paying.'],
+  unrated: ['Checking…', '#EDEFF3', '#4A5A70', 'AQ Trust check is in progress.'],
+};
+export const orgOf = (e) => (e && e.organizer_id && ev.orgs[e.organizer_id]) || null;
+const trustKey = (o) => (o ? (o.kind === 'official' ? 'official' : o.verified ? 'verified' : TRUST[o.trust_level] ? o.trust_level : 'unrated') : 'unrated');
+export function trustBadge(o, big = false) {
+  const [l, bg, fg] = TRUST[trustKey(o)];
+  const score = o && o.trust_score != null && trustKey(o) !== 'unrated' ? ` · ${o.trust_score}` : '';
+  return `<span class="trust${big ? ' big' : ''}" style="background:${bg};color:${fg}" title="AQ Trust">🛡 ${esc(l)}${score}</span>`;
+}
+const unconfirmed = (e) => e.source === 'crawler' && !/thepicklebase|bwfbadminton|ltam\.my|jotform|forms\.gle|sportssync|ticket2u/i.test((e.reg_url || '') + ' ' + (e.source_url || ''));
 
 // where the reader is, from the network (Vercel edge headers); remembered for a day
 export async function loadGeo() {
@@ -62,6 +84,7 @@ function tierLabel(t) {
 
 function filtered() {
   let l = ev.list.filter((e) => ev.sport === 'all' || e.sport === ev.sport || (e.sport === 'multi'));
+  if (ev.org) l = l.filter((e) => e.organizer_id === ev.org);
   const s = ev.scope;
   if (s === 'johor') l = l.filter(isJohor);
   else if (s === 'SEA') l = l.filter((e) => SEA.includes(e.country));
@@ -122,11 +145,14 @@ function statusChip(e) {
 // list card: a summary only. Registration and contact live on the event page, so readers see the facts first.
 function card(e, compact = false) {
   const [sl, sbg, sfg] = SPORT[e.sport] || SPORT.badminton;
-  const facts = [range(e), !compact && e.fee, !compact && e.reg_deadline && daysTo(e.reg_deadline) >= 0 ? 'Register by ' + fmt(e.reg_deadline) : ''].filter(Boolean).map(esc).join(' · ');
+  const divs = Array.isArray(e.divisions) ? e.divisions.length : 0;
+  const facts = [range(e) + (e.start_time ? ', ' + e.start_time : ''), e.fee, !compact && divs ? divs + ' categories' : '', !compact && e.prize ? 'Prize: ' + e.prize : '', e.reg_deadline && daysTo(e.reg_deadline) >= 0 ? 'Register by ' + fmt(e.reg_deadline) : ''].filter(Boolean).map(esc).join(' · ');
+  const o = orgOf(e);
   return `<article class="ev${e.featured ? ' is-feat' : ''}"><a class="ev-link" href="${esc(eventPath(e))}" data-act="event:${esc(e.id)}" aria-label="${esc(e.title)}: details"></a>
     <div class="ev-date"><b>${d(e.start_date).getDate()}</b><span>${MON[d(e.start_date).getMonth()]}</span>${e.end_date && e.end_date !== e.start_date ? `<i>to ${fmt(e.end_date)}</i>` : ''}</div><div class="ev-body">
     <div class="chip-row"><span class="ctag" style="background:${sbg};color:${sfg}">${sl}</span>${isJohor(e) ? '<span class="jb">JOHOR</span>' : ''}${statusChip(e)}</div>
     <h3>${esc(e.title)}</h3><div class="ev-meta">${FLAG(e.country)} ${esc(place(e))}</div><div class="ev-meta">${facts}</div>
+    ${o ? `<div class="ev-org">by <b>${esc(o.name)}</b> ${trustBadge(o)}</div>` : ''}${unconfirmed(e) ? '<div class="ev-unconf">Found online · details not yet confirmed</div>' : ''}
     ${!compact && e.description ? `<p class="ev-desc">${esc(e.description)}</p>` : ''}<span class="ev-more">View details ›</span></div></article>`;
 }
 
@@ -143,14 +169,43 @@ export async function fetchEvent(id) {
   if (data) ev.extra[id] = data;
   return data;
 }
+// organiser profile: AQ Trust, what the web says, upcoming and past tournaments
+export async function fetchOrgEvents(id) {
+  const { data } = await sb.from('events').select('*').eq('organizer_id', id).order('start_date', { ascending: false }).limit(300);
+  return data || [];
+}
+export function orgSheetHTML(o, list) {
+  const sg = o.signals || {};
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const up = list.filter((e) => (e.end_date || e.start_date) >= today).sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const past = list.filter((e) => (e.end_date || e.start_date) < today);
+  const years = [...new Set(past.map((e) => e.start_date.slice(0, 4)))];
+  const tick = (ok, t) => `<li class="${ok ? 'tb-ok' : 'tb-no'}">${ok ? '✓' : '–'} ${t}</li>`;
+  let h = `<header class="sheet-bar"><button type="button" class="back" data-act="close-story" aria-label="Back">‹ Back</button>
+    <span class="sheet-wm" aria-hidden="true"><i>THE</i><b>AQ</b><em>TIMES</em></span><span style="width:64px"></span></header><div class="sheet-body" id="sheetBody">`;
+  h += `<div class="org-k">ORGANISER</div><h1 id="sheetTitle" class="ev-title">${esc(o.name)}</h1>${trustBadge(o, true)}
+    <p class="ev-lede">${esc(o.summary || TRUST[trustKey(o)][3])}</p>
+    <div class="trust-box"><div class="tb-h">AQ Trust${o.trust_score != null && trustKey(o) !== 'unrated' ? ` <b>${o.trust_score}/100</b>` : ''}</div><p>${esc(TRUST[trustKey(o)][3])}</p>
+    ${o.kind === 'official' || !sg.checked ? '' : `<ul class="tb-l">${tick(sg.sites >= 3, `Mentioned on ${sg.sites || 0} website${sg.sites === 1 ? '' : 's'}`)}${tick(sg.website, 'Has its own website')}${tick(sg.facebook || sg.instagram, 'Public Facebook / Instagram page')}${tick(sg.news > 0, `${sg.news || 0} news mention${sg.news === 1 ? '' : 's'}`)}${tick(sg.past_events > 0, `${sg.past_events || 0} past tournament${sg.past_events === 1 ? '' : 's'} found`)}${tick(sg.platform, 'Uses a proper registration platform')}${tick(sg.contact, 'Publishes a contact')}</ul><p class="hint">Last checked ${esc(sg.checked)}.</p>`}
+    <p class="hint">AQ Trust is a guide built from public information, not an endorsement. Always confirm details with the organiser before paying.</p></div>
+    <div class="org-links">${[o.website && ['Website', o.website], o.facebook && ['Facebook', o.facebook], o.instagram && ['Instagram', o.instagram]].filter(Boolean).map(([l, u]) => `<a class="ev-a" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${l} ›</a>`).join('')}</div>`;
+  h += `<div class="label" style="margin-top:20px"><span class="sq"></span><span>Upcoming · ${up.length}</span><span class="ln"></span></div>` + (up.length ? up.map((e) => card(e, true)).join('') : '<p class="p">No upcoming tournaments listed.</p>');
+  h += `<div class="label" style="margin-top:20px"><span class="sq navy"></span><span>Past tournaments · ${past.length}</span><span class="ln"></span></div>`;
+  h += past.length ? years.map((y) => `<div class="group">${y}</div>` + past.filter((e) => e.start_date.startsWith(y)).map((e) => `<div class="past"><b>${esc(e.title)}</b><span>${esc(range(e))} · ${esc(place(e))}</span>${safeUrl(e.source_url) ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener">Source ›</a>` : ''}</div>`).join('')).join('') : '<p class="p">No past tournaments found yet. The AQ Times keeps looking.</p>';
+  h += `<button type="button" class="btn ghost sm" style="margin-top:16px" data-act="ev-all">All tournaments &amp; events</button><div style="height:calc(24px + var(--safe-b))"></div></div>`;
+  return h;
+}
+
 // event page inside the app: summary table first, then the organiser's links
 export function eventSheetHTML(e) {
   const [sl, sbg, sfg] = SPORT[e.sport] || SPORT.badminton;
   const reg = safeUrl(e.reg_url), info = safeUrl(e.info_url), wa = phoneOf(e.contact);
   const dl = e.reg_deadline ? daysTo(e.reg_deadline) : null;
-  const rows = [['Dates', range(e)], ['Venue', e.venue], ['City / area', [e.city, e.state, COUNTRY[e.country] || e.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ')],
+  const o = orgOf(e);
+  const divs = Array.isArray(e.divisions) ? e.divisions : [];
+  const rows = [['Dates', range(e)], ['Start time', e.start_time], ['Venue', e.venue], ['City / area', [e.city, e.state, COUNTRY[e.country] || e.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ')],
     ['Registration deadline', e.reg_deadline ? fmtY(e.reg_deadline) + (dl < 0 ? ' (closed)' : dl <= 10 ? ` (${dl === 0 ? 'today' : dl + ' day' + (dl === 1 ? '' : 's') + ' left'})` : '') : 'Check with organiser'],
-    ['Entry fee', e.fee || 'Check with organiser'], ['Prize', e.prize], ['Level', LEVEL[e.level]], ['Organiser', e.organizer], ['Contact', e.contact]].filter(([, v]) => v);
+    ['Entry fee', e.fee || 'Check with organiser'], ['Categories', e.categories || (divs.length ? divs.length + ' categories (below)' : '')], ['Entries / slots', e.capacity], ['Prize', e.prize], ['Level', LEVEL[e.level]], ['Organiser', e.organizer], ['Contact', e.contact]].filter(([, v]) => v);
   const waMsg = `Hi, I saw ${e.title} (${range(e)}) on The AQ Times. Could I get more details on categories, fees and registration?`;
   const near = ev.list.filter((x) => x.id !== e.id && (x.country === e.country) && x.start_date >= e.start_date).slice(0, 3);
   let h = `<header class="sheet-bar"><button type="button" class="back" data-act="close-story" aria-label="Back">‹ Back</button>
@@ -159,6 +214,9 @@ export function eventSheetHTML(e) {
     <h1 id="sheetTitle" class="ev-title">${esc(e.title)}</h1>${e.featured ? '<span class="ev-pill">Featured event</span>' : ''}
     ${e.description ? `<p class="ev-lede">${esc(e.description)}</p>` : ''}
     <table class="ev-table"><thead><tr><th>Details</th><th>Information</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+    ${divs.length ? `<h2 class="ev-h2">Categories &amp; entry fees</h2><table class="ev-table ev-div"><thead><tr><th>Category</th><th>Fee</th><th>Spots</th></tr></thead><tbody>${divs.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.fee || '—')}</td><td>${esc(x.spots || '—')}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${o ? `<button type="button" class="org-card" data-act="org:${esc(o.id)}"><span class="org-k">ORGANISER</span><b>${esc(o.name)}</b>${trustBadge(o, true)}<span class="org-s">${esc(o.summary || TRUST[trustKey(o)][3])}</span><span class="ev-more">See their profile and past tournaments ›</span></button>` : ''}
+    ${unconfirmed(e) ? '<p class="ev-unconf">Found online by The AQ Times and not yet confirmed by the organiser.</p>' : ''}
     <p class="hint">Details come from the organiser's published information. Confirm categories, fees and remaining slots with them before paying.</p>
     <div class="ev-cta">${reg || info ? `<a class="btn dark" href="${esc(reg || info)}" target="_blank" rel="noopener" data-ev="register:${esc(e.id)}">${reg ? (/ticket/i.test(reg) ? 'Official tickets' : 'Official event & registration') : 'Official event page'} ›</a>` : ''}
     ${wa ? `<a class="btn ghost" href="https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" data-ev="wa-organiser:${esc(e.id)}">WhatsApp organiser</a>` : ''}
@@ -208,6 +266,7 @@ export function eventsView() {
       <option value="SEA" ${ev.scope === 'SEA' ? 'selected' : ''}>🌏 Southeast Asia</option><option value="world" ${ev.scope === 'world' ? 'selected' : ''}>🌍 Worldwide</option></select></label>
     <label class="ev-sel"><span>State / city</span><select data-act="ev-city" ${opts.length ? '' : 'disabled'}><option value="">${opts.length ? 'All' : '—'}</option>
       ${opts.map(([st, cs]) => cs.size ? `<optgroup label="${esc(st)}"><option value="s:${esc(st)}" ${ev.city === 's:' + st ? 'selected' : ''}>All of ${esc(st)}</option>${[...cs].sort().map((c) => `<option value="c:${esc(c)}" ${ev.city === 'c:' + c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</optgroup>` : `<option value="s:${esc(st)}" ${ev.city === 's:' + st ? 'selected' : ''}>${esc(st)}</option>`).join('')}</select></label></div>
+    ${(() => { const ids = [...new Set(ev.list.map((e) => e.organizer_id).filter(Boolean))].filter((id) => ev.orgs[id]); if (ev.org && !ids.includes(ev.org)) ev.org = ''; return ids.length ? `<label class="ev-sel" style="margin-top:8px"><span>Organiser</span><select data-act="ev-org"><option value="">All organisers</option>${ids.map((id) => ev.orgs[id]).sort((a, b) => a.name.localeCompare(b.name)).map((o) => `<option value="${o.id}" ${ev.org === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>` : ''; })()}
     <div class="seg" role="tablist" aria-label="Sport">${[['all', 'All sports'], ['badminton', 'Badminton'], ['pickleball', 'Pickleball'], ['tennis', 'Tennis']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${ev.sport === k}" data-act="ev-sport:${k}">${l}</button>`).join('')}</div></div>
     <p class="hint" style="margin:10px 0 0">${list.length} upcoming event${list.length === 1 ? '' : 's'} ${esc(where === 'near you' ? 'nearest to you first' : 'in ' + where)}.</p>`;
   if (!ev.loaded) return h + '<div class="skeleton"></div><div class="skeleton"></div>';
@@ -246,6 +305,7 @@ export function shareEvent(id) {
 }
 
 export function setScope(v) { ev.scope = v; ev.city = ''; LS.set('aq.evScope', v); }
+export function setOrg(v) { ev.org = v; }
 export function setCity(v) { ev.city = v; LS.set('aq.evCity', v); }
 export function setSport(v) { ev.sport = v; LS.set('aq.evSport', v); }
 

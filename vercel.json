@@ -136,6 +136,14 @@
     {
       "path": "/api/crawl-events",
       "schedule": "17 22 * * *"
+    },
+    {
+      "path": "/api/crawl-events?task=enrich",
+      "schedule": "37 22 * * *"
+    },
+    {
+      "path": "/api/crawl-events?task=trust",
+      "schedule": "57 22 * * *"
     }
   ]
 }

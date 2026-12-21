@@ -114,12 +114,12 @@ Return JSON only: {"events":[{"title":"","sport":"badminton|pickleball|tennis","
   const txt = await ai(token, [{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify(list) }]);
   try {
     const j = JSON.parse((/\{[\s\S]*\}/.exec(txt) || ['{}'])[0]);
-    return (j.events || []).filter((e) => e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.start_date || '') && e.start_date >= today())
+    return (j.events || []).filter((e) => e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.start_date || '') && e.start_date > today())
       .map((e) => {
         const link = e.info_url || '';
         const isForm = /jotform\.com|forms\.gle|docs\.google\.com\/forms|forms\.office\.com|ticket2u|eventbrite|thepicklebase/i.test(link);
         return { ...e, end_date: /^\d{4}-\d{2}-\d{2}$/.test(e.end_date || '') ? e.end_date : '', reg_deadline: /^\d{4}-\d{2}-\d{2}$/.test(e.reg_deadline || '') ? e.reg_deadline : '',
-          country: String(e.country || 'MY').toUpperCase().slice(0, 2), reg_url: isForm ? link : '', source_url: link, status: 'pending' };
+          country: String(e.country || 'MY').toUpperCase().slice(0, 2), reg_url: isForm ? link : '', source_url: link, status: 'published' };
       });
   } catch { return []; }
 }
@@ -130,11 +130,90 @@ async function ingest(rows) {
   return r.ok ? r.json() : { error: r.status };
 }
 
+
+// ---------- enrich: read each event's official page and fill in categories, fees, spots, time, prize ----------
+const rest = (path, opt = {}) => fetch(DB + path, { ...opt, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(opt.headers || {}) } }).then((r) => r.ok ? r.json() : Promise.reject(new Error('db ' + r.status)));
+const rpc = (fn, body) => rest('rpc/' + fn, { method: 'POST', body: JSON.stringify({ p_secret: process.env.AQ_AI_SECRET || '', ...body }) });
+const GENERIC = /corporate\.bwfbadminton\.com\/events\/calendar|news\.google\.com/i;
+const pageText = (html) => String(html).replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi, '\n').replace(/<\/t[dh]>/gi, ' | ').replace(/<a [^>]*href="([^"]+)"[^>]*>/gi, ' [$1] ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+function json(txt) { try { return JSON.parse((/\{[\s\S]*\}/.exec(txt || '') || ['{}'])[0]); } catch { return {}; } }
+
+async function enrichOne(token, e) {
+  const url = [e.source_url, e.reg_url, e.info_url].find((u) => /^https?:\/\//.test(u || '') && !GENERIC.test(u) && !/facebook\.com|instagram\.com|threads\./i.test(u));
+  let patch = {};
+  if (url) {
+    try {
+      const text = pageText(await get(url)).slice(0, 14000);
+      const sys = `You read a sports tournament web page and pull out facts for a listings site. Use ONLY what the page states; leave a field empty if it is not stated. Never invent numbers.
+Return JSON only: {"divisions":[{"name":"category / division name","fee":"e.g. RM238 per pair","spots":"e.g. 32 pairs, or empty"}],"fee":"short fee summary, e.g. RM88–RM338 per pair","prize":"prize pool if stated","start_time":"e.g. 8.00am","capacity":"total entries/slots if stated","categories":"one line listing the category types, e.g. Men's/Women's/Mixed doubles, U10–U12 juniors","contact":"name and phone if stated","organizer":"organising club, company or association if stated","reg_deadline":"YYYY-MM-DD if stated","reg_url":"the direct registration link if the page links to one","description":"2 factual sentences summarising the tournament"}`;
+      patch = json(await ai(token, [{ role: 'system', content: sys }, { role: 'user', content: `Tournament: ${e.title}\nPage: ${url}\n\n${text}` }]));
+      if (Array.isArray(patch.divisions)) patch.divisions = patch.divisions.filter((d) => d && d.name).slice(0, 40).map((d) => ({ name: String(d.name).slice(0, 120), fee: String(d.fee || '').slice(0, 40), spots: String(d.spots || '').slice(0, 40) }));
+      if (!patch.organizer && /thepicklebase/.test(url) && e.venue) patch.organizer = e.venue.split(' - ')[0].trim();
+    } catch {}
+  }
+  await rpc('events_enrich', { p_id: e.id, p_patch: patch });
+  return { id: e.id, title: e.title, got: Object.keys(patch).filter((k) => patch[k] && (!Array.isArray(patch[k]) || patch[k].length)) };
+}
+async function enrich(token, n = 6) {
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const list = await rest(`events?select=id,title,venue,source_url,reg_url,info_url&status=eq.published&enriched_at=is.null&history=eq.false&start_date=gte.${today}&order=start_date.asc&limit=${n}`);
+  return Promise.all(list.map((e) => enrichOne(token, e).catch((err) => ({ id: e.id, error: String(err.message || err) }))));
+}
+
+// ---------- AQ Trust: how much of a public track record an organiser has ----------
+const SOCIAL = /facebook\.com|instagram\.com|threads\.|tiktok\.com|youtube\.com|x\.com|twitter\.com|linkedin\.com|wa\.me|whatsapp/i;
+const PLATFORMS = /thepicklebase|sportssync|ticket2u|eventbrite|bwfbadminton|ltam\.my|jotform|forms\.gle|google\.com\/forms/i;
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+async function trustOne(token, o) {
+  const evs = await rest(`events?select=title,start_date,reg_url,info_url,contact,sport,history&organizer_id=eq.${o.id}&limit=200`);
+  const sport = (evs.find((x) => x.sport && x.sport !== 'multi') || {}).sport || 'badminton';
+  const [a, b, newsXml] = await Promise.all([
+    webSearch(`"${o.name}"`).catch(() => []), webSearch(`${o.name} ${sport} tournament`).catch(() => []),
+    get(`https://news.google.com/rss/search?q=${encodeURIComponent('"' + o.name + '"')}&hl=en-MY&gl=MY&ceid=MY:en`).catch(() => ''),
+  ]);
+  const seen = new Set(), results = [];
+  for (const r of a.concat(b)) if (r.link && !seen.has(r.link)) { seen.add(r.link); results.push(r); }
+  const words = o.name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/club|sports?|badminton|pickleball|tennis|malaysia|johor|the|and|association/.test(w));
+  const mentions = results.filter((r) => words.length ? words.some((w) => (r.title + ' ' + r.snippet).toLowerCase().includes(w)) : (r.title + ' ' + r.snippet).toLowerCase().includes(o.name.toLowerCase()));
+  const domains = new Set(mentions.map((r) => host(r.link)).filter(Boolean));
+  const website = (mentions.find((r) => !SOCIAL.test(r.link) && words.some((w) => host(r.link).includes(w))) || {}).link || '';
+  const facebook = (mentions.find((r) => /facebook\.com/.test(r.link)) || {}).link || '';
+  const instagram = (mentions.find((r) => /instagram\.com/.test(r.link)) || {}).link || '';
+  const news = items(newsXml).length;
+  const usesPlatform = evs.some((x) => PLATFORMS.test((x.reg_url || '') + ' ' + (x.info_url || '')));
+  const hasContact = evs.some((x) => x.contact);
+  // what the web says, plus past tournaments it mentions
+  const sys = `You check the public footprint of a sports tournament organiser for a community listings site. Today is ${today()}. Use only the search results given.
+Return JSON only: {"summary":"2 neutral, factual sentences on what is publicly known about this organiser (what they run, where, since when if stated). If little is found, say so plainly. No praise, no accusations.","kind":"club|venue|company|community|organiser","past_events":[{"title":"","start_date":"YYYY-MM-DD","sport":"badminton|pickleball|tennis","city":"","state":"","country":"ISO2","venue":"","source_url":""}]}.
+past_events: only tournaments this organiser ran BEFORE today, within the last 3 years, with a date stated in the result. Never guess dates.`;
+  const ai1 = json(await ai(token, [{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify({ organiser: o.name, results: mentions.slice(0, 25) }) }]));
+  const past = (Array.isArray(ai1.past_events) ? ai1.past_events : []).filter((p) => p.title && /^\d{4}-\d{2}-\d{2}$/.test(p.start_date || '') && p.start_date < today()).slice(0, 12)
+    .map((p) => ({ ...p, organizer: o.name, history: true, country: String(p.country || 'MY').toUpperCase().slice(0, 2), source_url: p.source_url || '', status: 'published' }));
+  const pastCount = evs.filter((x) => x.history || x.start_date < today()).length + past.length;
+  const score = Math.round(20 + Math.min(20, domains.size * 2) + (website ? 10 : 0) + (facebook ? 5 : 0) + (instagram ? 5 : 0) + Math.min(10, news * 2) + Math.min(15, pastCount * 3) + (usesPlatform ? 10 : 0) + (hasContact ? 5 : 0));
+  const level = score >= 70 ? 'established' : score >= 50 ? 'known' : 'new';
+  const signals = { sites: domains.size, website: !!website, facebook: !!facebook, instagram: !!instagram, news, past_events: pastCount, upcoming: evs.filter((x) => !x.history && x.start_date >= today()).length, platform: usesPlatform, contact: hasContact, checked: today() };
+  if (past.length) await ingest(past).catch(() => {});
+  await rpc('organizer_trust_save', { p_id: o.id, p_patch: { trust_score: score, trust_level: level, signals, summary: String(ai1.summary || '').slice(0, 800), website, facebook, instagram } });
+  return { name: o.name, score, level, past: past.length };
+}
+async function trust(token, n = 3) {
+  const list = await rest(`organizers?select=id,name&kind=neq.official&or=(checked_at.is.null,checked_at.lt.${new Date(Date.now() - 30 * 864e5).toISOString()})&order=checked_at.asc.nullsfirst&limit=${n}`);
+  return Promise.all(list.map((o) => trustOne(token, o).catch((err) => ({ name: o.name, error: String(err.message || err) }))));
+}
+
 module.exports = async (req, res) => {
   const auth = req.headers.authorization || '';
   if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) { res.statusCode = 401; return res.end('unauthorized'); }
   const token = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   const report = {};
+  const task = (new URL(req.url, 'https://aqtimes.news').searchParams.get('task')) || 'find';
+  if (task === 'enrich' || task === 'trust') {
+    try { report[task] = task === 'enrich' ? await enrich(token) : await trust(token); } catch (e) { report.error = String(e.message || e); }
+    console.log('crawl-events', task, JSON.stringify(report));
+    res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store');
+    return res.end(JSON.stringify(report));
+  }
   try { report.picklebase = await ingest(await picklebase()); } catch (e) { report.picklebase = { error: String(e.message || e) }; }
   const [n, w] = await Promise.all([news().catch(() => []), web().catch((e) => { report.webError = String(e.message || e); return []; })]);
   report.newsItems = n.length; report.webItems = w.length; report.webSource = process.env.FIRECRAWL_API_KEY ? 'firecrawl' : 'duckduckgo';

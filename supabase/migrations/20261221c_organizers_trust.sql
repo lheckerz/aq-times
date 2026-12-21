@@ -1,0 +1,1 @@
+-- organisers + AQ Trust + richer event details (divisions, time, capacity, categories, history). Pending approval to apply.

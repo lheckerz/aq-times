@@ -2,14 +2,14 @@
 import { sb, esc, $, BADGES, CATS, AREAS, visibleTo, fmtDateLong, sinceLabel, feedWhen, ctaHref, hasButton, coverHTML, thumbHTML, ICONS, registerSW, timeAgo, dedupeStories, parseSummary, storyPath } from './common.js';
 import { aiPanelHTML } from './ai.js';
 import { shareBarHTML, prefetchShare, doShare } from './share.js';
-import { ev, loadEvents, loadGeo, eventsView, eventsHomeHTML, shareEvent, setScope, setSport, setCity, findEvent, fetchEvent, eventSheetHTML } from './events.js';
+import { ev, loadEvents, loadGeo, eventsView, eventsHomeHTML, shareEvent, setScope, setSport, setCity, setOrg, findEvent, fetchEvent, eventSheetHTML, fetchOrgEvents, orgSheetHTML } from './events.js';
 
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const state = {
   tab: 'today', seg: 'all', area: LS.get('aq.area', 'Johor Bahru'), seen: LS.get('aq.seen', {}), open: {},
   anns: [], stories: [], ticker: [], feed: [], settings: {}, wx: null, newFeedId: null, newStories: new Set(), tick: 0, loaded: false,
-  story: null, storyLoading: false, event: null,
+  story: null, storyLoading: false, event: null, org: null, orgEvents: [],
 };
 
 // ---------- data ----------
@@ -234,6 +234,9 @@ function storyHTML(s) {
 
 function renderSheet() {
   const el = $('#sheet');
+  if (state.org && ev.orgs[state.org]) {
+    el.innerHTML = orgSheetHTML(ev.orgs[state.org], state.orgEvents || []); el.hidden = false; const b = $('#sheetBody'); if (b.dataset.id !== state.org) b.scrollTop = 0; b.dataset.id = state.org; return;
+  }
   if (state.event) {
     const e = findEvent(state.event);
     if (e) { const same = $('#sheetBody') && $('#sheetBody').dataset.id === e.id; const top = same ? $('#sheetBody').scrollTop : 0; el.innerHTML = eventSheetHTML(e); el.hidden = false; const b = $('#sheetBody'); b.dataset.id = e.id; b.scrollTop = top; return; }
@@ -274,24 +277,33 @@ async function openStory(id, push = true) {
   }
 }
 function closeStory() {
-  if (history.state && (history.state.story || history.state.event)) history.back();
-  else { state.story = null; state.event = null; history.replaceState(null, '', location.pathname + location.search); renderSheet(); }
+  if (history.state && (history.state.story || history.state.event || history.state.org)) history.back();
+  else { state.story = null; state.event = null; state.org = null; history.replaceState(null, '', location.pathname + location.search); renderSheet(); }
+}
+async function openOrg(id, push = true) {
+  if (!ev.orgs[id]) return;
+  state.org = id; state.orgEvents = [];
+  if (push) history.pushState({ org: id }, '', '#org-' + id);
+  try { (window.dataLayer = window.dataLayer || []).push({ event: 'organiser_view', organiser_id: id, organiser_name: ev.orgs[id].name }); } catch {}
+  renderSheet();
+  state.orgEvents = await fetchOrgEvents(id);
+  if (state.org === id) renderSheet();
 }
 async function openEvent(id, push = true) {
   const e = await fetchEvent(id);
   if (!e) { if (!push) history.replaceState(null, '', location.pathname + location.search); return; }
   const first = state.event !== id;
-  state.story = null; state.event = id;
+  state.story = null; state.org = null; state.event = id;
   if (push) history.pushState({ event: id }, '', '#event-' + id);
   if (first) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'event_view', event_id: id, event_title: e.title, event_sport: e.sport, event_country: e.country }); } catch {} }
   renderSheet();
   if (first) { const b = $('#sheetBody'); if (b) b.scrollTop = 0; const back = $('#sheet .back'); if (back) back.focus({ preventScroll: true }); }
 }
 window.addEventListener('popstate', () => {
-  const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash), me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash);
-  if (m) { state.event = null; openStory(m[1], false); } else if (me) openEvent(me[1], false); else { state.story = null; state.event = null; renderSheet(); }
+  const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash), me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash), mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash);
+  if (m) { state.event = null; state.org = null; openStory(m[1], false); } else if (mo) { state.event = null; openOrg(mo[1], false); } else if (me) { state.org = null; openEvent(me[1], false); } else { state.story = null; state.event = null; state.org = null; renderSheet(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (state.story || state.event)) closeStory(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (state.story || state.event || state.org)) closeStory(); });
 
 // ---------- events ----------
 document.addEventListener('click', (e) => {
@@ -300,7 +312,8 @@ document.addEventListener('click', (e) => {
   const [act, val] = el.dataset.act.split(/:(.*)/s);
   if (act === 'story') { e.preventDefault(); state.event = null; openStory(val); return; }
   if (act === 'event') { e.preventDefault(); openEvent(val); return; }
-  if (act === 'ev-all') { state.story = null; state.event = null; state.tab = 'events'; if (history.state && history.state.event) history.back(); else renderSheet(); render(); $('#scroll').scrollTop = 0; return; }
+  if (act === 'org') { e.preventDefault(); openOrg(val); return; }
+  if (act === 'ev-all') { state.story = null; state.event = null; state.org = null; state.tab = 'events'; if (history.state && (history.state.event || history.state.org)) history.back(); else renderSheet(); render(); $('#scroll').scrollTop = 0; return; }
   if (act === 'close-story') { closeStory(); return; }
   if (act === 'share') { const st = state.story && findStory(state.story); if (st) doShare(st, val); return; }
   if (act === 'ev-share') { shareEvent(val); return; }
@@ -319,6 +332,8 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', async (e) => {
   const cs = e.target.closest('[data-act="ev-country"]');
   if (cs) { setScope(cs.value || 'near'); render(); return; }
+  const co = e.target.closest('[data-act="ev-org"]');
+  if (co) { setOrg(co.value); render(); return; }
   const cc = e.target.closest('[data-act="ev-city"]');
   if (cc) { setCity(cc.value); render(); return; }
   const el = e.target.closest('[data-act="area"]');
@@ -354,7 +369,7 @@ async function checkAdmin() {
   await Promise.all([loadAnns(), loadStories(), loadTicker(), loadFeed(), loadSettings(), loadEvents(), loadGeo()]);
   ev.settings = state.settings;
   state.loaded = true; render();
-  { const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash); if (m) openStory(m[1], false); const me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash); if (me) openEvent(me[1], false); }
+  { const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash); if (m) openStory(m[1], false); const me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash); if (me) openEvent(me[1], false); const mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash); if (mo) openOrg(mo[1], false); }
   loadWeather().then(render);
   subscribe();
   checkAdmin();
