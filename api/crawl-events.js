@@ -202,14 +202,38 @@ async function trust(token, n = 3) {
   return Promise.all(list.map((o) => trustOne(token, o).catch((err) => ({ name: o.name, error: String(err.message || err) }))));
 }
 
+// ---------- RallySport: weekly-checked calendar of Malaysian and Singapore badminton tournaments ----------
+async function rallysport(token) {
+  const now = new Date(Date.now() + 8 * 3600e3);
+  const months = [0, 1, 2, 3].map((i) => { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1)); return d.toISOString().slice(0, 7); });
+  const pages = months.flatMap((m) => [['malaysia', 'MY', m], ['singapore', 'SG', m]]);
+  const res = await Promise.all(pages.map(async ([c, cc, m]) => {
+    let text = '';
+    try { text = pageText(await get(`https://www.rallysport.app/badminton-tournaments/${c}/${m}`)).slice(0, 15000); } catch { return []; }
+    if (!/tournament/i.test(text)) return [];
+    const sys = `This is RallySport's calendar of badminton tournaments in ${c === 'malaysia' ? 'Malaysia' : 'Singapore'} for ${m} (year-month). Each entry shows day(s), name, organiser · venue · city/state · fee, entry status and closing date, and a link [url].
+Return JSON only: {"events":[{"title":"","organizer":"","venue":"","city":"","state":"","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD or empty","fee":"e.g. From MYR 80 per player","reg_deadline":"YYYY-MM-DD or empty","info_url":"the entry's rallysport event link","entries_closed":false}]}. Closing dates without a year fall before the event date. Use only what is shown.`;
+    const j = json(await ai(token, [{ role: 'system', content: sys }, { role: 'user', content: text }]));
+    return (j.events || []).filter((e) => e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.start_date || '') && e.start_date >= today()).map((e) => ({
+      title: e.title, sport: 'badminton', level: 'community', start_date: e.start_date, end_date: /^\d{4}-\d{2}-\d{2}$/.test(e.end_date || '') ? e.end_date : '',
+      city: e.city || '', state: e.state || (cc === 'SG' ? '' : ''), country: cc, venue: e.venue || '', organizer: e.organizer || '', fee: e.fee || '',
+      reg_deadline: /^\d{4}-\d{2}-\d{2}$/.test(e.reg_deadline || '') ? e.reg_deadline : '', info_url: /^https:\/\/www\.rallysport\.app\//.test(e.info_url || '') ? e.info_url : '',
+      source_url: /^https:\/\/www\.rallysport\.app\//.test(e.info_url || '') ? e.info_url : `https://www.rallysport.app/badminton-tournaments/${c}/${m}`,
+      description: `${e.entries_closed ? 'Entries closed. ' : ''}Badminton tournament${e.venue ? ' at ' + e.venue : ''}${e.city ? ', ' + e.city : ''}${e.organizer ? ', organised by ' + e.organizer : ''}.`, status: 'published',
+    }));
+  }));
+  const rows = res.flat();
+  return { found: rows.length, ...(await ingest(rows)) };
+}
+
 module.exports = async (req, res) => {
   const auth = req.headers.authorization || '';
   if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) { res.statusCode = 401; return res.end('unauthorized'); }
   const token = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   const report = {};
   const task = (new URL(req.url, 'https://aqtimes.news').searchParams.get('task')) || 'find';
-  if (task === 'enrich' || task === 'trust') {
-    try { report[task] = task === 'enrich' ? await enrich(token) : await trust(token); } catch (e) { report.error = String(e.message || e); }
+  if (task === 'enrich' || task === 'trust' || task === 'rallysport') {
+    try { report[task] = task === 'enrich' ? await enrich(token) : task === 'trust' ? await trust(token) : await rallysport(token); } catch (e) { report.error = String(e.message || e); }
     console.log('crawl-events', task, JSON.stringify(report));
     res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store');
     return res.end(JSON.stringify(report));

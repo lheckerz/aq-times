@@ -138,6 +138,10 @@
       "schedule": "17 22 * * *"
     },
     {
+      "path": "/api/crawl-events?task=rallysport",
+      "schedule": "27 22 * * *"
+    },
+    {
       "path": "/api/crawl-events?task=enrich",
       "schedule": "37 22 * * *"
     },
