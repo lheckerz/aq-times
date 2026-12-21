@@ -34,19 +34,24 @@ export async function loadEvents() {
 
 // ---------- AQ Trust ----------
 const TRUST = {
-  official: ['Official body', '#12263F', '#fff', 'A governing body or official organising committee.'],
-  verified: ['AQ Verified', '#43A055', '#12263F', 'Checked and confirmed by the AQ Smash team.'],
-  established: ['Established', '#21558A', '#fff', 'A solid public track record: websites, social pages, past tournaments.'],
-  known: ['Known organiser', '#DDF1E2', '#1F5E2D', 'Some public track record. Worth a quick check before paying.'],
-  new: ['Not yet verified', '#FFE9A8', '#12263F', 'Little public information found yet. Confirm details directly before paying.'],
-  unrated: ['Checking…', '#EDEFF3', '#4A5A70', 'AQ Trust check is in progress.'],
+  official: ['Official body', 'tr-official', 'A governing body or official organising committee.'],
+  verified: ['AQ Verified', 'tr-verified', 'Checked and confirmed by the AQ Smash team.'],
+  established: ['Established', 'tr-established', 'A solid public track record: websites, social pages, past tournaments.'],
+  known: ['Known organiser', 'tr-known', 'Some public track record. Worth a quick check before paying.'],
+  new: ['Not yet verified', 'tr-new', 'Little public information found yet. Confirm details directly before paying.'],
+  unrated: ['Being checked', 'tr-unrated', 'AQ Trust check is in progress.'],
 };
 export const orgOf = (e) => (e && e.organizer_id && ev.orgs[e.organizer_id]) || null;
 const trustKey = (o) => (o ? (o.kind === 'official' ? 'official' : o.verified ? 'verified' : TRUST[o.trust_level] ? o.trust_level : 'unrated') : 'unrated');
+const SHIELD = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/><path fill="none" stroke="var(--tr-bg,#12263F)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m8.5 12 2.4 2.4 4.6-4.8"/></svg>';
 export function trustBadge(o, big = false) {
-  const [l, bg, fg] = TRUST[trustKey(o)];
-  const score = o && o.trust_score != null && trustKey(o) !== 'unrated' ? ` · ${o.trust_score}` : '';
-  return `<span class="trust${big ? ' big' : ''}" style="background:${bg};color:${fg}" title="AQ Trust">🛡 ${esc(l)}${score}</span>`;
+  const k = trustKey(o), [l, cls] = TRUST[k];
+  const score = o && o.trust_score != null && k !== 'unrated' ? o.trust_score : null;
+  return `<span class="trust ${cls}${big ? ' big' : ''}" title="AQ Trust: ${esc(l)}">${score != null ? `<b class="tr-score">${score}</b>` : `<b class="tr-score tr-icon">${SHIELD}</b>`}<span class="tr-txt"><i>AQ TRUST</i>${esc(l)}</span></span>`;
+}
+// organiser row on a card: its own big tap target, separate from the card's own link
+export function orgRow(o) {
+  return `<button type="button" class="ev-orgbtn" data-act="org:${esc(o.id)}" aria-label="Organiser ${esc(o.name)}: profile and AQ Trust"><span class="eo-k">Organised by</span><span class="eo-n">${esc(o.name)} ›</span>${trustBadge(o)}</button>`;
 }
 const unconfirmed = (e) => e.source === 'crawler' && !/thepicklebase|bwfbadminton|ltam\.my|jotform|forms\.gle|sportssync|ticket2u/i.test((e.reg_url || '') + ' ' + (e.source_url || ''));
 
@@ -152,7 +157,7 @@ function card(e, compact = false) {
     <div class="ev-date"><b>${d(e.start_date).getDate()}</b><span>${MON[d(e.start_date).getMonth()]}</span>${e.end_date && e.end_date !== e.start_date ? `<i>to ${fmt(e.end_date)}</i>` : ''}</div><div class="ev-body">
     <div class="chip-row"><span class="ctag" style="background:${sbg};color:${sfg}">${sl}</span>${isJohor(e) ? '<span class="jb">JOHOR</span>' : ''}${statusChip(e)}</div>
     <h3>${esc(e.title)}</h3><div class="ev-meta">${FLAG(e.country)} ${esc(place(e))}</div><div class="ev-meta">${facts}</div>
-    ${o ? `<div class="ev-org">by <b>${esc(o.name)}</b> ${trustBadge(o)}</div>` : ''}${unconfirmed(e) ? '<div class="ev-unconf">Found online · details not yet confirmed</div>' : ''}
+    ${o ? orgRow(o) : ''}${unconfirmed(e) ? '<div class="ev-unconf">Found online · details not yet confirmed</div>' : ''}
     ${!compact && e.description ? `<p class="ev-desc">${esc(e.description)}</p>` : ''}<span class="ev-more">View details ›</span></div></article>`;
 }
 
@@ -184,8 +189,9 @@ export function orgSheetHTML(o, list) {
   let h = `<header class="sheet-bar"><button type="button" class="back" data-act="close-story" aria-label="Back">‹ Back</button>
     <span class="sheet-wm" aria-hidden="true"><i>THE</i><b>AQ</b><em>TIMES</em></span><span style="width:64px"></span></header><div class="sheet-body" id="sheetBody">`;
   h += `<div class="org-k">ORGANISER</div><h1 id="sheetTitle" class="ev-title">${esc(o.name)}</h1>${trustBadge(o, true)}
-    <p class="ev-lede">${esc(o.summary || TRUST[trustKey(o)][3])}</p>
-    <div class="trust-box"><div class="tb-h">AQ Trust${o.trust_score != null && trustKey(o) !== 'unrated' ? ` <b>${o.trust_score}/100</b>` : ''}</div><p>${esc(TRUST[trustKey(o)][3])}</p>
+    <p class="ev-lede">${esc(o.summary || TRUST[trustKey(o)][2])}</p>
+    <div class="trust-box"><div class="tb-h">AQ Trust${o.trust_score != null && trustKey(o) !== 'unrated' ? ` <b>${o.trust_score}/100</b>` : ''}</div><p>${esc(TRUST[trustKey(o)][2])}</p>
+    ${sg.early ? `<ul class="tb-l">${tick(sg.listed, 'Listed on a tournament directory (RallySport, PickleBase, BWF…)')}${tick(sg.platform, 'Uses its own registration form or platform')}${tick(sg.contact, 'Publishes a contact')}${tick(sg.aq_events > 1, `${sg.aq_events || 0} tournament${sg.aq_events === 1 ? '' : 's'} on The AQ Times`)}</ul><p class="hint">Early rating from what The AQ Times knows so far. A full web check (websites, social pages, news, past tournaments) updates it.</p>` : ''}
     ${o.kind === 'official' || !sg.checked ? '' : `<ul class="tb-l">${tick(sg.sites >= 3, `Mentioned on ${sg.sites || 0} website${sg.sites === 1 ? '' : 's'}`)}${tick(sg.website, 'Has its own website')}${tick(sg.facebook || sg.instagram, 'Public Facebook / Instagram page')}${tick(sg.news > 0, `${sg.news || 0} news mention${sg.news === 1 ? '' : 's'}`)}${tick(sg.past_events > 0, `${sg.past_events || 0} past tournament${sg.past_events === 1 ? '' : 's'} found`)}${tick(sg.platform, 'Uses a proper registration platform')}${tick(sg.contact, 'Publishes a contact')}</ul><p class="hint">Last checked ${esc(sg.checked)}.</p>`}
     <p class="hint">AQ Trust is a guide built from public information, not an endorsement. Always confirm details with the organiser before paying.</p></div>
     <div class="org-links">${[o.website && ['Website', o.website], o.facebook && ['Facebook', o.facebook], o.instagram && ['Instagram', o.instagram]].filter(Boolean).map(([l, u]) => `<a class="ev-a" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${l} ›</a>`).join('')}</div>`;
@@ -215,7 +221,7 @@ export function eventSheetHTML(e) {
     ${e.description ? `<p class="ev-lede">${esc(e.description)}</p>` : ''}
     <table class="ev-table"><thead><tr><th>Details</th><th>Information</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
     ${divs.length ? `<h2 class="ev-h2">Categories &amp; entry fees</h2><table class="ev-table ev-div"><thead><tr><th>Category</th><th>Fee</th><th>Spots</th></tr></thead><tbody>${divs.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.fee || '—')}</td><td>${esc(x.spots || '—')}</td></tr>`).join('')}</tbody></table>` : ''}
-    ${o ? `<button type="button" class="org-card" data-act="org:${esc(o.id)}"><span class="org-k">ORGANISER</span><b>${esc(o.name)}</b>${trustBadge(o, true)}<span class="org-s">${esc(o.summary || TRUST[trustKey(o)][3])}</span><span class="ev-more">See their profile and past tournaments ›</span></button>` : ''}
+    ${o ? `<button type="button" class="org-card" data-act="org:${esc(o.id)}"><span class="org-k">ORGANISER</span><b>${esc(o.name)}</b>${trustBadge(o, true)}<span class="org-s">${esc(o.summary || TRUST[trustKey(o)][2])}</span><span class="ev-more">See their profile and past tournaments ›</span></button>` : ''}
     ${unconfirmed(e) ? '<p class="ev-unconf">Found online by The AQ Times and not yet confirmed by the organiser.</p>' : ''}
     <p class="hint">Details come from the organiser's published information. Confirm categories, fees and remaining slots with them before paying.</p>
     <div class="ev-cta">${reg || info ? `<a class="btn dark" href="${esc(reg || info)}" target="_blank" rel="noopener" data-ev="register:${esc(e.id)}">${reg ? (/ticket/i.test(reg) ? 'Official tickets' : 'Official event & registration') : 'Official event page'} ›</a>` : ''}
