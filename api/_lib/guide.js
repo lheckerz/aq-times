@@ -5,7 +5,7 @@ const G = require('../../assets/guide.json');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COMMUNITY = 'https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy';
 const WA = '60185959588';
-const PDF = '/aq-times-badminton-guide.pdf';
+const PDF = '/aq-times-badminton-guide.pdf?v=5f9fda34';
 
 const pageOf = (slug) => G.pages.find((p) => p.slug === (slug || ''));
 const pathOf = (p) => (p.slug ? `/guide/${p.slug}` : '/guide');
