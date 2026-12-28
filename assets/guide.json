@@ -4,40 +4,180 @@
   "lede": "A beginner-friendly guide to who runs badminton, from the world body (BWF) and Malaysia's national body (BAM) to state associations like JHBA, what Bakat Baru, Amatur, Semi-Pro and Pro/Open mean on a tournament poster, what a BAM ID and a BWF ID are, and where the AmpQuartz Badminton Club fits in Johor Bahru.",
   "updated": "2026-12-29",
   "layers": [
-    { "n": 1, "name": "BWF (Badminton World Federation)", "role": "The world governing body. Writes the Laws of Badminton, runs the world rankings, the Olympic badminton event, the World Championships and the BWF World Tour (Super 100 to Super 1000).", "tone": "navy" },
-    { "n": 2, "name": "BAM (Badminton Association of Malaysia)", "role": "Malaysia's national governing body. Runs the national team and Akademi Badminton Malaysia (ABM), issues official BAM IDs, and enters Malaysian players into BWF tournaments.", "tone": "green" },
-    { "n": 3, "name": "State associations (in Johor: JHBA)", "role": "Run state-level events such as State Closed championships, SUKMA and junior squads, and the state talent pathway.", "tone": "mint" },
-    { "n": 4, "name": "Community clubs and leagues (e.g. AmpQuartz Badminton Club)", "role": "Where most people play: social sessions, club leagues and weekend cups in the Bakat Baru, Amatur, Semi-Pro and Open categories.", "tone": "gold" }
+    {
+      "n": 1,
+      "name": "BWF (Badminton World Federation)",
+      "role": "The world governing body. Writes the Laws of Badminton, runs the world rankings, the Olympic badminton event, the World Championships and the BWF World Tour (Super 100 to Super 1000).",
+      "tone": "navy"
+    },
+    {
+      "n": 2,
+      "name": "BAM (Badminton Association of Malaysia)",
+      "role": "Malaysia's national governing body. Runs the national team and Akademi Badminton Malaysia (ABM), issues official BAM IDs, and enters Malaysian players into BWF tournaments.",
+      "tone": "green"
+    },
+    {
+      "n": 3,
+      "name": "State associations (in Johor: JHBA)",
+      "role": "Run state-level events such as State Closed championships, SUKMA and junior squads, and the state talent pathway.",
+      "tone": "mint"
+    },
+    {
+      "n": 4,
+      "name": "Community clubs and leagues (e.g. AmpQuartz Badminton Club)",
+      "role": "Where most people play: social sessions, club leagues and weekend cups in the Bakat Baru, Amatur, Semi-Pro and Open categories.",
+      "tone": "gold"
+    }
   ],
   "layersNote": "Even independent professionals who train outside ABM submit their international BWF tournament entries through BAM.",
   "tiers": [
-    { "key": "bakat-baru", "name": "Bakat Baru", "alias": "New Talent", "level": "Beginner", "for": "Recreational players trying their first tournaments", "id": "No BAM or BWF ID allowed", "idShort": "No", "rules": ["National players, state players and BAM/BWF ID holders are not allowed.", "Past finalists usually move up to Amatur."], "scoring": "15 points x 3 games, or 30 points x 1 game", "prizes": "Medals, certificates, gear or vouchers", "abc": "ABC community core" },
-    { "key": "amatur", "name": "Amatur / Novice", "alias": "Club level", "level": "Regular club player", "for": "Regular club players with solid footwork and doubles rotation", "id": "Limited: usually at most 1 BAM ID holder per pair, and no State Closed semi-finalists or finalists", "idShort": "Limited", "rules": ["Past Bakat Baru finalists usually move up to this level.", "Organisers often ask for a RM300 to RM500 protest deposit to discourage 'sandbagging' (strong players entering a lower category)."], "scoring": "15 points x 3 games, or 30 points x 1 game", "prizes": "Medals plus modest cash or hampers", "abc": "ABC League core" },
-    { "key": "semi-pro", "name": "Semi-Pro", "alias": "State / strong club", "level": "Advanced", "for": "State players, university stars, coaches and sparring partners", "id": "BAM ID allowed; national team players are usually excluded", "idShort": "Yes (BAM ID)", "rules": ["The bridge between serious club players and full-time professionals.", "A prime level for club leagues and brand exposure."], "scoring": "21 points x 3 games (often 15 points in group stages)", "prizes": "Meaningful cash plus brand gear", "abc": "AQ / Kawasaki Elite" },
-    { "key": "pro-open", "name": "Pro / Open", "alias": "No skill ceiling", "level": "Elite", "for": "Anyone, including national team players, independent professionals and foreign players", "id": "BAM and BWF IDs welcome", "idShort": "Yes (BAM + BWF)", "rules": ["Locally, 'Open' means anyone can enter. Globally, 'Pro' means BWF-ranked full-time professionals.", "The biggest cash prizes, livestreams and brand scouting."], "scoring": "21 points x 3 games (BWF standard)", "prizes": "Largest cash purse plus scouting", "abc": "Bridge to the BWF World Tour" }
+    {
+      "key": "bakat-baru",
+      "name": "Bakat Baru",
+      "alias": "New Talent",
+      "level": "Beginner",
+      "for": "Recreational players trying their first tournaments",
+      "id": "No BAM or BWF ID allowed",
+      "idShort": "No",
+      "rules": [
+        "National players, state players and BAM/BWF ID holders are not allowed.",
+        "Past finalists usually move up to Amatur."
+      ],
+      "scoring": "15 points x 3 games, or 30 points x 1 game",
+      "prizes": "Medals, certificates, gear or vouchers",
+      "abc": "ABC community core"
+    },
+    {
+      "key": "amatur",
+      "name": "Amatur / Novice",
+      "alias": "Club level",
+      "level": "Regular club player",
+      "for": "Regular club players with solid footwork and doubles rotation",
+      "id": "Limited: usually at most 1 BAM ID holder per pair, and no State Closed semi-finalists or finalists",
+      "idShort": "Limited",
+      "rules": [
+        "Past Bakat Baru finalists usually move up to this level.",
+        "Organisers often ask for a RM300 to RM500 protest deposit to discourage 'sandbagging' (strong players entering a lower category)."
+      ],
+      "scoring": "15 points x 3 games, or 30 points x 1 game",
+      "prizes": "Medals plus modest cash or hampers",
+      "abc": "ABC League core"
+    },
+    {
+      "key": "semi-pro",
+      "name": "Semi-Pro",
+      "alias": "State / strong club",
+      "level": "Advanced",
+      "for": "State players, university stars, coaches and sparring partners",
+      "id": "BAM ID allowed; national team players are usually excluded",
+      "idShort": "Yes (BAM ID)",
+      "rules": [
+        "The bridge between serious club players and full-time professionals.",
+        "A prime level for club leagues and brand exposure."
+      ],
+      "scoring": "21 points x 3 games (often 15 points in group stages)",
+      "prizes": "Meaningful cash plus brand gear",
+      "abc": "AQ / Kawasaki Elite"
+    },
+    {
+      "key": "pro-open",
+      "name": "Pro / Open",
+      "alias": "No skill ceiling",
+      "level": "Elite",
+      "for": "Anyone, including national team players, independent professionals and foreign players",
+      "id": "BAM and BWF IDs welcome",
+      "idShort": "Yes (BAM + BWF)",
+      "rules": [
+        "Locally, 'Open' means anyone can enter. Globally, 'Pro' means BWF-ranked full-time professionals.",
+        "The biggest cash prizes, livestreams and brand scouting."
+      ],
+      "scoring": "21 points x 3 games (BWF standard)",
+      "prizes": "Largest cash purse plus scouting",
+      "abc": "Bridge to the BWF World Tour"
+    }
   ],
   "tiersNote": "Eligibility varies by organiser, so always read the tournament's own terms. Typical Malaysian terms bar BAM/BWF ID holders from Bakat Baru and cap Amatur/Novice doubles pairs at one BAM ID holder without State Closed semi-final or final finishes.",
   "ids": [
-    { "name": "No official ID", "what": "Social games and private club tournaments only.", "fits": "Bakat Baru / Amatur" },
-    { "name": "BAM ID", "what": "The official Malaysian player registration, needed for state and national events.", "fits": "Semi-Pro / Open" },
-    { "name": "BWF ID", "what": "The international player registration for world-ranking events.", "fits": "Pro / BWF World Tour" }
+    {
+      "name": "No official ID",
+      "what": "Social games and private club tournaments only.",
+      "fits": "Bakat Baru / Amatur"
+    },
+    {
+      "name": "BAM ID",
+      "what": "The official Malaysian player registration, needed for state and national events.",
+      "fits": "Semi-Pro / Open"
+    },
+    {
+      "name": "BWF ID",
+      "what": "The international player registration for world-ranking events.",
+      "fits": "Pro / BWF World Tour"
+    }
   ],
   "idsNote": "Having a BAM ID does not mean someone is on Malaysia's national team: state juniors and district competitors get BAM IDs too.",
   "grades": [
-    { "grade": "Grade 1", "what": "Prestige events with no BWF prize money: Olympics, World Championships, Thomas Cup, Uber Cup and Sudirman Cup." },
-    { "grade": "Grade 2", "what": "The money-making HSBC BWF World Tour: World Tour Finals and Super 1000, 750, 500, 300 and 100." },
-    { "grade": "Grade 3", "what": "The entry-level professional circuit (International Challenge, International Series, Future Series) where players earn their first world ranking points." }
+    {
+      "grade": "Grade 1",
+      "what": "Prestige events with no BWF prize money: Olympics, World Championships, Thomas Cup, Uber Cup and Sudirman Cup."
+    },
+    {
+      "grade": "Grade 2",
+      "what": "The money-making HSBC BWF World Tour: World Tour Finals and Super 1000, 750, 500, 300 and 100."
+    },
+    {
+      "grade": "Grade 3",
+      "what": "The entry-level professional circuit (International Challenge, International Series, Future Series) where players earn their first world ranking points."
+    }
   ],
   "prizes": [
-    { "level": "World Tour Finals", "usd": 3500000, "label": "US$3.5M" },
-    { "level": "Super 1000", "usd": 2000000, "label": "US$2.0M", "eg": "Malaysia Open" },
-    { "level": "Super 750", "usd": 1100000, "label": "US$1.1M" },
-    { "level": "Super 500", "usd": 560000, "label": "US$560K", "eg": "Singapore Open, Malaysia Masters" },
-    { "level": "Super 300", "usd": 290000, "label": "US$290K" },
-    { "level": "Super 100", "usd": 140000, "label": "US$140K", "eg": "Malaysia Super 100" },
-    { "level": "International Challenge", "usd": 20000, "label": "US$20K" },
-    { "level": "International Series", "usd": 10000, "label": "US$10K" },
-    { "level": "Future Series", "usd": 8000, "label": "under US$10K" }
+    {
+      "level": "World Tour Finals",
+      "usd": 3500000,
+      "label": "US$3.5M"
+    },
+    {
+      "level": "Super 1000",
+      "usd": 2000000,
+      "label": "US$2.0M",
+      "eg": "Malaysia Open"
+    },
+    {
+      "level": "Super 750",
+      "usd": 1100000,
+      "label": "US$1.1M"
+    },
+    {
+      "level": "Super 500",
+      "usd": 560000,
+      "label": "US$560K",
+      "eg": "Singapore Open, Malaysia Masters"
+    },
+    {
+      "level": "Super 300",
+      "usd": 290000,
+      "label": "US$290K"
+    },
+    {
+      "level": "Super 100",
+      "usd": 140000,
+      "label": "US$140K",
+      "eg": "Malaysia Super 100"
+    },
+    {
+      "level": "International Challenge",
+      "usd": 20000,
+      "label": "US$20K"
+    },
+    {
+      "level": "International Series",
+      "usd": 10000,
+      "label": "US$10K"
+    },
+    {
+      "level": "Future Series",
+      "usd": 8000,
+      "label": "under US$10K"
+    }
   ],
   "prizesNote": "Total prize pools per tournament for the 2027 cycle, from the BWF events structure.",
   "abc": {
@@ -50,31 +190,278 @@
     "league": "https://abcleague.app"
   },
   "faq": [
-    ["What is Bakat Baru in badminton?", "Bakat Baru (Malay for 'new talent') is the entry category in Malaysian badminton tournaments, for recreational players trying their first tournaments. Players with a BAM ID or BWF ID, and national or state players, are not allowed. Past finalists usually move up to Amatur."],
-    ["What is the difference between Bakat Baru and Amatur?", "Bakat Baru is for beginners and bars all BAM/BWF ID holders. Amatur (Novice) is for regular club players with solid basics and usually allows at most one BAM ID holder per doubles pair, with no State Closed semi-finalists or finalists."],
-    ["What is a BAM ID?", "A BAM ID is the official player registration issued by the Badminton Association of Malaysia, needed for state and national events. Having one does not mean a player is on the national team: state juniors and district competitors get BAM IDs too."],
-    ["What is the difference between a BAM ID and a BWF ID?", "A BAM ID is for Malaysian state and national competition. A BWF ID is the international registration for world-ranking events on the BWF circuit. Malaysians enter BWF tournaments through BAM."],
-    ["Can I join a Semi-Pro tournament with a BAM ID?", "Usually yes. Semi-Pro categories normally allow BAM ID holders such as state players, university players and coaches, but national team players are usually excluded. Always check the organiser's terms."],
-    ["What does Open mean in a Malaysian badminton tournament?", "Locally, Open means there is no skill ceiling or ID limit: anyone can enter, including national team players, independent professionals and foreign players. It usually has the biggest cash prizes."],
-    ["What scoring do local badminton tournaments use?", "Bakat Baru and Amatur often use 15 points x 3 games or one game to 30 points. Semi-Pro and Open usually use the BWF standard of 21 points x 3 games, sometimes 15 points in group stages."],
-    ["What is sandbagging in badminton tournaments?", "Sandbagging is when a stronger player enters a lower category to win more easily. Organisers discourage it with ID rules and protest deposits, often RM300 to RM500."],
-    ["What is a BWF Super 1000 tournament?", "Super 1000 is the second-highest level of the HSBC BWF World Tour, after the World Tour Finals, with a total prize pool of about US$2 million in the 2027 cycle. The Malaysia Open is a Super 1000."],
-    ["What are BWF Grade 1, Grade 2 and Grade 3 tournaments?", "Grade 1 covers prestige events with no BWF prize money (Olympics, World Championships, Thomas, Uber and Sudirman Cups). Grade 2 is the BWF World Tour (Super 100 to 1000 and the Finals). Grade 3 is the entry-level professional circuit where players earn their first ranking points."],
-    ["Who runs badminton in Johor?", "The Johor Badminton Association (JHBA) runs state-level badminton in Johor, including State Closed events and junior squads, under the Badminton Association of Malaysia (BAM), which in turn follows the BWF."],
-    ["How do I join the AmpQuartz Badminton Club?", "Join the AQ Smash WhatsApp community for session times and events, or download the ABC League app. The club has 4,000+ members and plays at Austin Sports Hub, Rally 7 and Bubble Sports in Johor Bahru."]
+    [
+      "What is Bakat Baru in badminton?",
+      "Bakat Baru (Malay for 'new talent') is the entry category in Malaysian badminton tournaments, for recreational players trying their first tournaments. Players with a BAM ID or BWF ID, and national or state players, are not allowed. Past finalists usually move up to Amatur."
+    ],
+    [
+      "What is the difference between Bakat Baru and Amatur?",
+      "Bakat Baru is for beginners and bars all BAM/BWF ID holders. Amatur (Novice) is for regular club players with solid basics and usually allows at most one BAM ID holder per doubles pair, with no State Closed semi-finalists or finalists."
+    ],
+    [
+      "What is a BAM ID?",
+      "A BAM ID is the official player registration issued by the Badminton Association of Malaysia, needed for state and national events. Having one does not mean a player is on the national team: state juniors and district competitors get BAM IDs too."
+    ],
+    [
+      "What is the difference between a BAM ID and a BWF ID?",
+      "A BAM ID is for Malaysian state and national competition. A BWF ID is the international registration for world-ranking events on the BWF circuit. Malaysians enter BWF tournaments through BAM."
+    ],
+    [
+      "Can I join a Semi-Pro tournament with a BAM ID?",
+      "Usually yes. Semi-Pro categories normally allow BAM ID holders such as state players, university players and coaches, but national team players are usually excluded. Always check the organiser's terms."
+    ],
+    [
+      "What does Open mean in a Malaysian badminton tournament?",
+      "Locally, Open means there is no skill ceiling or ID limit: anyone can enter, including national team players, independent professionals and foreign players. It usually has the biggest cash prizes."
+    ],
+    [
+      "What scoring do local badminton tournaments use?",
+      "Bakat Baru and Amatur often use 15 points x 3 games or one game to 30 points. Semi-Pro and Open usually use the BWF standard of 21 points x 3 games, sometimes 15 points in group stages."
+    ],
+    [
+      "What is sandbagging in badminton tournaments?",
+      "Sandbagging is when a stronger player enters a lower category to win more easily. Organisers discourage it with ID rules and protest deposits, often RM300 to RM500."
+    ],
+    [
+      "What is a BWF Super 1000 tournament?",
+      "Super 1000 is the second-highest level of the HSBC BWF World Tour, after the World Tour Finals, with a total prize pool of about US$2 million in the 2027 cycle. The Malaysia Open is a Super 1000."
+    ],
+    [
+      "What are BWF Grade 1, Grade 2 and Grade 3 tournaments?",
+      "Grade 1 covers prestige events with no BWF prize money (Olympics, World Championships, Thomas, Uber and Sudirman Cups). Grade 2 is the BWF World Tour (Super 100 to 1000 and the Finals). Grade 3 is the entry-level professional circuit where players earn their first ranking points."
+    ],
+    [
+      "Who runs badminton in Johor?",
+      "The Johor Badminton Association (JHBA) runs state-level badminton in Johor, including State Closed events and junior squads, under the Badminton Association of Malaysia (BAM), which in turn follows the BWF."
+    ],
+    [
+      "How do I join the AmpQuartz Badminton Club?",
+      "Join the AQ Smash WhatsApp community for session times and events, or download the ABC League app. The club has 4,000+ members and plays at Austin Sports Hub, Rally 7 and Bubble Sports in Johor Bahru."
+    ]
   ],
   "sources": [
-    ["BWF: Events structure", "https://corporate.bwfbadminton.com/events/"],
-    ["BWF: HSBC BWF World Tour levels", "https://corporate.bwfbadminton.com/events/bwf-world-tour/"],
-    ["Wikipedia: BWF World Tour", "https://en.wikipedia.org/wiki/BWF_World_Tour"],
-    ["IOI Badminton Championship 2025: terms and category rules", "https://getbiib.com/events/1332/terms"]
+    [
+      "BWF: Events structure",
+      "https://corporate.bwfbadminton.com/events/"
+    ],
+    [
+      "BWF: HSBC BWF World Tour levels",
+      "https://corporate.bwfbadminton.com/events/bwf-world-tour/"
+    ],
+    [
+      "Wikipedia: BWF World Tour",
+      "https://en.wikipedia.org/wiki/BWF_World_Tour"
+    ],
+    [
+      "IOI Badminton Championship 2025: terms and category rules",
+      "https://getbiib.com/events/1332/terms"
+    ]
   ],
   "pages": [
-    { "slug": "", "title": "How badminton works in Malaysia: BWF, BAM, JHBA & tournament levels", "h1": "How badminton works in Malaysia", "desc": "Who runs badminton (BWF, BAM, JHBA), what Bakat Baru, Amatur, Semi-Pro and Open mean, BAM ID vs BWF ID, BWF tournament grades and prize money, and how to join the AmpQuartz Badminton Club in Johor Bahru.", "sections": ["layers", "tiers", "ids", "grades", "cheat", "abc"] },
-    { "slug": "badminton-tournament-levels-malaysia", "title": "Bakat Baru, Amatur, Semi-Pro & Open: badminton tournament levels in Malaysia explained", "h1": "Badminton tournament levels in Malaysia", "desc": "What Bakat Baru, Amatur (Novice), Semi-Pro and Pro/Open mean on a Malaysian badminton tournament poster: who can enter, BAM ID rules, scoring and prizes.", "sections": ["tiers", "cheat", "ids", "abc"], "faq": [0, 1, 4, 5, 6, 7] },
-    { "slug": "bam-id-vs-bwf-id", "title": "BAM ID vs BWF ID: Malaysia's badminton player IDs explained", "h1": "BAM ID vs BWF ID", "desc": "What a BAM ID and a BWF ID are, who gets them, and which badminton tournament categories each one lets you enter in Malaysia.", "sections": ["ids", "tiers", "layers"], "faq": [2, 3, 4, 0] },
-    { "slug": "bwf-tournament-grades-prize-money", "title": "BWF tournament grades and prize money: Super 1000 to Future Series (2027)", "h1": "BWF tournament grades and prize money", "desc": "How BWF Grade 1, Grade 2 (World Tour Super 100 to 1000) and Grade 3 tournaments work, with 2027 prize pools in US dollars.", "sections": ["grades", "prizes", "layers"], "faq": [8, 9] },
-    { "slug": "who-runs-badminton-malaysia", "title": "Who runs badminton in Malaysia and Johor: BWF, BAM and JHBA", "h1": "Who runs badminton in Malaysia and Johor", "desc": "The four layers of badminton authority, from the BWF and BAM to the Johor Badminton Association (JHBA) and community clubs like the AmpQuartz Badminton Club.", "sections": ["layers", "abc", "ids"], "faq": [10, 3, 11] },
-    { "slug": "ampquartz-badminton-club", "title": "AmpQuartz Badminton Club (ABC), Johor Bahru: how to join", "h1": "Join the AmpQuartz Badminton Club", "desc": "The AmpQuartz Badminton Club (ABC) in Johor Bahru: 4,000+ members, sessions at Austin Sports Hub, Rally 7 and Bubble Sports, the ABC League app, and how to join on WhatsApp.", "sections": ["abc", "tiers", "layers"], "faq": [11, 0, 1] }
-  ]
+    {
+      "slug": "",
+      "title": "How badminton works in Malaysia: BWF, BAM, JHBA & tournament levels",
+      "h1": "How badminton works in Malaysia",
+      "desc": "Who runs badminton (BWF, BAM, JHBA), what Bakat Baru, Amatur, Semi-Pro and Open mean, BAM ID vs BWF ID, BWF tournament grades and prize money, and how to join the AmpQuartz Badminton Club in Johor Bahru.",
+      "sections": [
+        "layers",
+        "finder",
+        "cheat",
+        "tiers",
+        "ids",
+        "grades",
+        "abc"
+      ]
+    },
+    {
+      "slug": "badminton-tournament-levels-malaysia",
+      "title": "Bakat Baru, Amatur, Semi-Pro & Open: badminton tournament levels in Malaysia explained",
+      "h1": "Badminton tournament levels in Malaysia",
+      "desc": "What Bakat Baru, Amatur (Novice), Semi-Pro and Pro/Open mean on a Malaysian badminton tournament poster: who can enter, BAM ID rules, scoring and prizes.",
+      "sections": [
+        "finder",
+        "cheat",
+        "tiers",
+        "ids",
+        "abc"
+      ],
+      "faq": [
+        0,
+        1,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "slug": "bam-id-vs-bwf-id",
+      "title": "BAM ID vs BWF ID: Malaysia's badminton player IDs explained",
+      "h1": "BAM ID vs BWF ID",
+      "desc": "What a BAM ID and a BWF ID are, who gets them, and which badminton tournament categories each one lets you enter in Malaysia.",
+      "sections": [
+        "ids",
+        "tiers",
+        "layers"
+      ],
+      "faq": [
+        2,
+        3,
+        4,
+        0
+      ]
+    },
+    {
+      "slug": "bwf-tournament-grades-prize-money",
+      "title": "BWF tournament grades and prize money: Super 1000 to Future Series (2027)",
+      "h1": "BWF tournament grades and prize money",
+      "desc": "How BWF Grade 1, Grade 2 (World Tour Super 100 to 1000) and Grade 3 tournaments work, with 2027 prize pools in US dollars.",
+      "sections": [
+        "grades",
+        "prizes",
+        "layers"
+      ],
+      "faq": [
+        8,
+        9
+      ]
+    },
+    {
+      "slug": "who-runs-badminton-malaysia",
+      "title": "Who runs badminton in Malaysia and Johor: BWF, BAM and JHBA",
+      "h1": "Who runs badminton in Malaysia and Johor",
+      "desc": "The four layers of badminton authority, from the BWF and BAM to the Johor Badminton Association (JHBA) and community clubs like the AmpQuartz Badminton Club.",
+      "sections": [
+        "layers",
+        "abc",
+        "ids"
+      ],
+      "faq": [
+        10,
+        3,
+        11
+      ]
+    },
+    {
+      "slug": "ampquartz-badminton-club",
+      "title": "AmpQuartz Badminton Club (ABC), Johor Bahru: how to join",
+      "h1": "Join the AmpQuartz Badminton Club",
+      "desc": "The AmpQuartz Badminton Club (ABC) in Johor Bahru: 4,000+ members, sessions at Austin Sports Hub, Rally 7 and Bubble Sports, the ABC League app, and how to join on WhatsApp.",
+      "sections": [
+        "abc",
+        "finder",
+        "cheat",
+        "layers"
+      ],
+      "faq": [
+        11,
+        0,
+        1
+      ]
+    }
+  ],
+  "finder": [
+    {
+      "q": "Are you a national team player, or ranked by the BWF?",
+      "to": "Pro / Open",
+      "k": "s4"
+    },
+    {
+      "q": "Are you a state player, a State Closed semi-finalist or finalist, a coach, or on a university team?",
+      "to": "Semi-Pro",
+      "k": "s3"
+    },
+    {
+      "q": "Do you play regularly in a club, or have you reached a Bakat Baru final?",
+      "to": "Amatur / Novice",
+      "k": "s2"
+    },
+    {
+      "q": "None of these? You're new to tournaments.",
+      "to": "Bakat Baru",
+      "k": "s1"
+    }
+  ],
+  "matrix": {
+    "cols": [
+      "Bakat Baru",
+      "Amatur",
+      "Semi-Pro",
+      "Pro / Open"
+    ],
+    "rows": [
+      {
+        "label": "Who it's for",
+        "cells": [
+          "Beginners",
+          "Club regulars",
+          "State & strong club players",
+          "Elite & pros"
+        ]
+      },
+      {
+        "label": "No BAM / BWF ID",
+        "cells": [
+          "yes",
+          "yes",
+          "yes",
+          "yes"
+        ]
+      },
+      {
+        "label": "Have a BAM ID",
+        "cells": [
+          "no",
+          "1 per pair",
+          "yes",
+          "yes"
+        ]
+      },
+      {
+        "label": "State Closed semi-finalist",
+        "cells": [
+          "no",
+          "no",
+          "yes",
+          "yes"
+        ]
+      },
+      {
+        "label": "National team player",
+        "cells": [
+          "no",
+          "no",
+          "Usually no",
+          "yes"
+        ]
+      },
+      {
+        "label": "BWF ID (world-ranked)",
+        "cells": [
+          "no",
+          "no",
+          "no",
+          "yes"
+        ]
+      },
+      {
+        "label": "Scoring",
+        "cells": [
+          "15×3 or 30×1",
+          "15×3 or 30×1",
+          "21×3",
+          "21×3"
+        ]
+      },
+      {
+        "label": "Prizes",
+        "cells": [
+          "Medals, vouchers",
+          "Medals + small cash",
+          "Cash + gear",
+          "Biggest cash + scouting"
+        ]
+      }
+    ]
+  }
 }
