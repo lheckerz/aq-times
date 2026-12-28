@@ -75,7 +75,7 @@
         "The bridge between serious club players and full-time professionals.",
         "A prime level for club leagues and brand exposure."
       ],
-      "scoring": "21 points x 3 games (often 15 points in group stages)",
+      "scoring": "Often 21 points x 3 games locally; moving to the new BWF 15 x 3 format",
       "prizes": "Meaningful cash plus brand gear",
       "abc": "AQ / Kawasaki Elite"
     },
@@ -91,7 +91,7 @@
         "Locally, 'Open' means anyone can enter. Globally, 'Pro' means BWF-ranked full-time professionals.",
         "The biggest cash prizes, livestreams and brand scouting."
       ],
-      "scoring": "21 points x 3 games (BWF standard)",
+      "scoring": "15 points x 3 games (new BWF standard from 4 January 2027)",
       "prizes": "Largest cash purse plus scouting",
       "abc": "Bridge to the BWF World Tour"
     }
@@ -104,6 +104,12 @@
       "fits": "Bakat Baru / Amatur"
     },
     {
+      "name": "AQ ID",
+      "what": "The player ID for social players in the AQ community, linked to the ABC League app (abcleague.app). More details coming soon.",
+      "fits": "ABC sessions, ABC League, AQ community events",
+      "url": "https://abcleague.app"
+    },
+    {
       "name": "BAM ID",
       "what": "The official Malaysian player registration, needed for state and national events.",
       "fits": "Semi-Pro / Open"
@@ -114,7 +120,7 @@
       "fits": "Pro / BWF World Tour"
     }
   ],
-  "idsNote": "Having a BAM ID does not mean someone is on Malaysia's national team: state juniors and district competitors get BAM IDs too.",
+  "idsNote": "An AQ ID is for social and community play and does not replace a BAM ID. Having a BAM ID does not mean someone is on Malaysia's national team: state juniors and district competitors get BAM IDs too.",
   "grades": [
     {
       "grade": "Grade 1",
@@ -220,7 +226,7 @@
     ],
     [
       "What scoring do local badminton tournaments use?",
-      "Bakat Baru and Amatur often use 15 points x 3 games or one game to 30 points. Semi-Pro and Open usually use the BWF standard of 21 points x 3 games, sometimes 15 points in group stages."
+      "Bakat Baru and Amatur often use 15 points x 3 games or one game to 30 points. From 4 January 2027 the BWF itself switches from 21 x 3 to 15 x 3 (deuce from 14-14, capped at 21), so Semi-Pro and Open events are moving to 15 x 3 too. Always check the tournament's own rules."
     ],
     [
       "What is sandbagging in badminton tournaments?",
@@ -241,6 +247,38 @@
     [
       "How do I join the AmpQuartz Badminton Club?",
       "Join the AQ Smash WhatsApp community for session times and events, or download the ABC League app. The club has 4,000+ members and plays at Austin Sports Hub, Rally 7 and Bubble Sports in Johor Bahru."
+    ],
+    [
+      "What is an AQ ID?",
+      "AQ ID is the player ID for social players in the AQ community, linked to the ABC League app (abcleague.app). It's for social and recreational badminton and does not replace a BAM ID. More details are coming soon on the ABC League Telegram channel (t.me/abcleagueapp)."
+    ],
+    [
+      "How do BWF ranking points work?",
+      "Players earn points at each BWF-sanctioned tournament based on the tournament's level and how far they get. Only the best 10 results from the last 52 weeks count, so points from a tournament drop off a year later. The BWF publishes the world rankings every Tuesday."
+    ],
+    [
+      "How many ranking points does winning a Super 1000 give?",
+      "From 2027, a Super 1000 winner earns 13,500 points, or up to 15,000 when the event adds extra prize money. World Championships and Olympic champions earn 16,500, and a Super 100 winner earns 5,500."
+    ],
+    [
+      "What is the BWF Continental Circuit?",
+      "It's the entry-level professional circuit (BWF Grade 3): International Challenge, International Series and Future Series tournaments, run with the continental confederations such as Badminton Asia. Winners earn 4,000, 2,500 and 1,700 points."
+    ],
+    [
+      "How does the BAM national ranking work?",
+      "BAM's national ranking adds a Malaysian player's 10 best BWF results to their 5 best local results (such as the National Championships, SUKMA, National U21 and U18 events and MSSM) from the last 52 weeks. It's updated on the first Tuesday of each month."
+    ],
+    [
+      "What is the new 3x15 scoring?",
+      "From 4 January 2027 the BWF plays matches as best of three games to 15 points instead of 21. At 14-14 a side needs a two-point lead, but the game is capped at 21: at 20-20 the next point wins. The mid-game break comes at 8 points instead of 11."
+    ],
+    [
+      "Do doubles players earn ranking points separately?",
+      "In the BWF World Ranking, doubles points belong to the pair, so a new partnership starts its own ranking. Check BWF and BAM for how individual doubles records are tracked."
+    ],
+    [
+      "What tournaments does Badminton Asia run?",
+      "Badminton Asia is the continental body for Asia. It runs the Badminton Asia Championships, the Asia Team and Mixed Team Championships, the Asia Junior Championships and regional championships, and works with national associations on Continental Circuit events in Asia."
     ]
   ],
   "sources": [
@@ -274,9 +312,37 @@
         "cheat",
         "tiers",
         "ids",
+        "aqid",
         "grades",
         "abc"
-      ]
+      ],
+      "pdf": "/aq-times-badminton-guide.pdf"
+    },
+    {
+      "slug": "badminton-circuits-ranking-points",
+      "title": "Badminton circuits and ranking points explained: BWF, Badminton Asia, BAM (2027)",
+      "h1": "Badminton circuits and ranking points",
+      "desc": "Every badminton circuit from the BWF World Tour and Continental Circuit to Badminton Asia and BAM national tournaments, how ranking points are earned and counted, the 2027 points table, the new 3x15 scoring, and AQ ID for social players.",
+      "sections": [
+        "circuits",
+        "steps",
+        "points",
+        "example",
+        "bamrank",
+        "scoring",
+        "aqid"
+      ],
+      "faq": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        13
+      ],
+      "pdf": "/aq-times-badminton-circuits-points.pdf"
     },
     {
       "slug": "badminton-tournament-levels-malaysia",
@@ -317,7 +383,8 @@
         4,
         2,
         5,
-        0
+        0,
+        13
       ]
     },
     {
@@ -332,7 +399,9 @@
       ],
       "faq": [
         9,
-        10
+        10,
+        14,
+        15
       ]
     },
     {
@@ -358,6 +427,7 @@
       "desc": "The AmpQuartz Badminton Club (ABC) in Johor Bahru: 4,000+ members, sessions at Austin Sports Hub, Rally 7 and Bubble Sports, the ABC League app, and how to join on WhatsApp.",
       "sections": [
         "abc",
+        "aqid",
         "finder",
         "pairs",
         "cheat",
@@ -366,7 +436,8 @@
       "faq": [
         12,
         0,
-        1
+        1,
+        13
       ]
     }
   ],
@@ -498,8 +569,8 @@
         "cells": [
           "15×3 or 30×1",
           "15×3 or 30×1",
-          "21×3",
-          "21×3"
+          "21×3 or 15×3",
+          "15×3 (BWF from 2027)"
         ]
       },
       {
@@ -561,5 +632,279 @@
       }
     ]
   },
-  "finderNote": "Playing doubles? Do the check for both of you. Your pair plays at the higher of your two answers. The exception is Amatur, which allows one BAM ID holder if the partner has no ID."
+  "finderNote": "Playing doubles? Do the check for both of you. Your pair plays at the higher of your two answers. The exception is Amatur, which allows one BAM ID holder if the partner has no ID.",
+  "telegram": "https://t.me/abcleagueapp",
+  "aqid": {
+    "title": "AQ ID: your player ID for social badminton",
+    "body": [
+      "AQ ID is the player ID for social players in the AQ community. It links you to the ABC League app at abcleague.app, where AmpQuartz Badminton Club players find partners and earn a community ranking.",
+      "It's built for social and recreational players, so you don't need a BAM ID or BWF ID to get one. More details are coming soon: follow ABC League on Telegram for updates."
+    ],
+    "league": "https://abcleague.app",
+    "telegram": "https://t.me/abcleagueapp"
+  },
+  "circuits": {
+    "ladder": [
+      {
+        "tier": "Grade 1",
+        "name": "BWF Major Championships",
+        "what": "The Olympics, World Championships, Thomas & Uber Cup and Sudirman Cup. The highest ranking points (16,500 for a world or Olympic title from 2027).",
+        "who": "Top-ranked players, entered by their national association",
+        "tone": "navy",
+        "url": "https://bwfbadminton.com"
+      },
+      {
+        "tier": "Grade 2",
+        "name": "HSBC BWF World Tour",
+        "what": "36 tournaments from 2027 in six levels: World Tour Finals, Super 1000 (5 events), Super 750, Super 500, Super 300 and Super 100. Malaysia hosts the Malaysia Open (Super 1000), Malaysia Masters and Malaysia Super 100.",
+        "who": "Professionals with a BWF ID",
+        "tone": "blue",
+        "url": "https://bwfworldtour.bwfbadminton.com"
+      },
+      {
+        "tier": "Grade 3",
+        "name": "BWF Continental Circuit",
+        "what": "International Challenge, International Series and Future Series events, run with continental bodies such as Badminton Asia. This is where players earn their first world ranking points: the Malaysia International Series has been held in Johor.",
+        "who": "Rising players, entered through BAM",
+        "tone": "green",
+        "url": "https://bwfbadminton.com/calendar/"
+      },
+      {
+        "tier": "Asia",
+        "name": "Badminton Asia championships",
+        "what": "The Badminton Asia Championships (12,000 points for the winner in 2025 and 2026, the same as a Super 1000), plus the Asia Team, Mixed Team and Junior Championships.",
+        "who": "Players entered by their national association",
+        "tone": "mint",
+        "url": "https://badmintonasia.org"
+      },
+      {
+        "tier": "Malaysia",
+        "name": "BAM national tournaments",
+        "what": "The National Championships, National U21 and U18 events, SUKMA and the schools' MSSM championships. Results count towards the BAM national ranking.",
+        "who": "Malaysian players registered with BAM, usually through their state",
+        "tone": "mint",
+        "url": "https://bam.org.my"
+      },
+      {
+        "tier": "State & club",
+        "name": "State and community play",
+        "what": "State Closed championships (in Johor, run by JHBA), open weekend cups in the Bakat Baru to Open categories, and community leagues such as ABC League, where social players use an AQ ID.",
+        "who": "Everyone, from beginners up",
+        "tone": "gold",
+        "url": "https://abcleague.app"
+      }
+    ],
+    "steps": [
+      [
+        "Play a sanctioned tournament",
+        "Only BWF-sanctioned tournaments give world ranking points. You enter through your national association: in Malaysia, that's BAM."
+      ],
+      [
+        "Go as far as you can",
+        "Points depend on the tournament's level and the round you reach. Winning a Super 1000 is worth far more than winning a Future Series event."
+      ],
+      [
+        "Your best 10 count",
+        "If you play more than 10 tournaments in 52 weeks, only your 10 best results count. Playing more gives you more chances to replace a weak result."
+      ],
+      [
+        "Points expire after a year",
+        "Each result stays on your ranking for 52 weeks, then drops off. To keep your ranking, you have to defend those points."
+      ],
+      [
+        "Rankings update every Tuesday",
+        "The BWF publishes the world rankings every Tuesday. Rankings decide seeding, who gets into bigger tournaments, and qualification for the Olympics and World Championships."
+      ]
+    ],
+    "points": {
+      "cols": [
+        "Winner",
+        "Runner-up",
+        "Semi-final",
+        "Quarter-final"
+      ],
+      "rows": [
+        [
+          "World Championships / Olympics",
+          16500,
+          14100,
+          11600,
+          9000
+        ],
+        [
+          "World Tour Finals",
+          16000,
+          13600,
+          11300,
+          8800
+        ],
+        [
+          "Super 1000",
+          13500,
+          11500,
+          9500,
+          7400
+        ],
+        [
+          "Super 750",
+          11000,
+          9350,
+          7700,
+          6050
+        ],
+        [
+          "Super 500",
+          9200,
+          7800,
+          6420,
+          5040
+        ],
+        [
+          "Super 300",
+          7000,
+          5950,
+          4900,
+          3850
+        ],
+        [
+          "Super 100",
+          5500,
+          4680,
+          3850,
+          3030
+        ],
+        [
+          "International Challenge",
+          4000,
+          3400,
+          2800,
+          2200
+        ],
+        [
+          "International Series",
+          2500,
+          2130,
+          1750,
+          1370
+        ],
+        [
+          "Future Series",
+          1700,
+          1420,
+          1170,
+          920
+        ]
+      ],
+      "note": "BWF World Ranking points from 2027. Super 1000 events with extra prize money give up to 15,000 to the winner, and Super 750 events up to 12,500. Players who lose in earlier rounds earn smaller amounts. Check bwfbadminton.com for the official tables."
+    },
+    "example": {
+      "title": "Example: how a year of results adds up",
+      "rows": [
+        [
+          "Malaysia International Series (International Series)",
+          "Winner",
+          2500
+        ],
+        [
+          "A Super 100",
+          "Semi-final",
+          3850
+        ],
+        [
+          "A Super 300",
+          "Quarter-final",
+          3850
+        ],
+        [
+          "A Super 500",
+          "Round of 16 (9/16)",
+          3600
+        ],
+        [
+          "International Challenge",
+          "Runner-up",
+          3400
+        ]
+      ],
+      "note": "A year later, each result drops off the ranking unless the player earns more points somewhere else."
+    },
+    "bam": {
+      "rows": [
+        [
+          "National Championships",
+          "Open",
+          3500,
+          3000,
+          2500,
+          2000
+        ],
+        [
+          "SUKMA",
+          "Under 21",
+          1500,
+          1200,
+          800,
+          450
+        ],
+        [
+          "National U21 (1st / 2nd leg)",
+          "Under 21",
+          1500,
+          1200,
+          800,
+          450
+        ],
+        [
+          "National U18 (1st / 2nd leg)",
+          "Under 18",
+          1000,
+          800,
+          550,
+          350
+        ],
+        [
+          "MSSM (schools)",
+          "Under 18",
+          750,
+          600,
+          400,
+          300
+        ]
+      ],
+      "body": "BAM's national ranking adds a Malaysian player's 10 best BWF results to their 5 best local results from the last 52 weeks. That way players without much international experience still get credit. It covers every category from under 18 to senior, and BAM updates it on the first Tuesday of each month.",
+      "source": "https://bam.org.my/overview"
+    },
+    "scoring": [
+      "From 4 January 2027, every BWF tournament is played as best of three games to 15 points, instead of 21.",
+      "At 14-14 a side needs a two-point lead, but games are capped at 21: at 20-20, the next point wins.",
+      "The mid-game break comes when the leader reaches 8 points, instead of 11.",
+      "Many local tournaments are switching too, so always check the event's rules."
+    ],
+    "sources": [
+      [
+        "BWF: World Ranking (corporate)",
+        "https://corporate.bwfbadminton.com/players/rankings/"
+      ],
+      [
+        "BWF: New competition structure from 2027",
+        "https://corporate.bwfbadminton.com/news-single/2026/02/09/bwf-unveils-new-competition-structure-and-enhancements"
+      ],
+      [
+        "BWF World Tour calendar 2027–2028",
+        "https://bwfworldtour.bwfbadminton.com/news-single/2026/06/30/bwf-world-tour-calendar-2027-2028-announced"
+      ],
+      [
+        "Wikipedia: BWF World Ranking (points tables)",
+        "https://en.wikipedia.org/wiki/BWF_World_Ranking"
+      ],
+      [
+        "BAM: National ranking overview",
+        "https://bam.org.my/overview"
+      ],
+      [
+        "Wikipedia: 2026 Badminton Asia Championships",
+        "https://en.wikipedia.org/wiki/2026_Badminton_Asia_Championships"
+      ]
+    ]
+  }
 }

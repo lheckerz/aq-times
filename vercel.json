@@ -146,7 +146,7 @@
   ],
   "functions": {
     "api/seo.js": {
-      "includeFiles": "{shell.html,assets/guide.json}",
+      "includeFiles": "{shell.html,assets/guide.json,assets/pdf-versions.json}",
       "maxDuration": 15
     },
     "api/ask.js": {
