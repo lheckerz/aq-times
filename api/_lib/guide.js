@@ -51,7 +51,7 @@ function others(p) { return G.pages.filter((x) => x.slug !== p.slug); }
 // the body of a guide page (used by the web page and the in-app sheet)
 function body(slug, settings = {}, inApp = false) {
   const p = pageOf(slug); if (!p) return null;
-  let h = `<div class="g-k">THE AQ TIMES · BADMINTON GUIDE</div><h1 class="${inApp ? 'ev-title' : 'seo-h1'}">${esc(p.h1)}</h1><p class="sum">${esc(p.slug ? p.desc : G.lede)}</p><p class="hint">Updated ${esc(new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
+  let h = `<div class="g-k">THE AQ TIMES · BADMINTON GUIDE</div><h1 class="${inApp ? 'ev-title' : 'seo-h1'}">${esc(p.h1)}</h1><p class="sum">${esc(p.slug ? p.desc : G.lede)}</p><p class="hint">Updated ${esc(new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' }))}</p>
   <div class="g-tools"><a class="btn ghost sm" href="${PDF}" download data-ev="guide:pdf">⬇ Download the PDF guide</a><a class="btn ghost sm" href="https://wa.me/?text=${encodeURIComponent('How badminton works in Malaysia: BWF, BAM, JHBA and the Bakat Baru to Open levels, explained simply. ' + 'https://aqtimes.news' + pathOf(p))}" target="_blank" rel="noopener" data-ev="guide:share-wa">Share on WhatsApp</a></div>`;
   h += cta(settings);
   h += p.sections.map((s) => SECTIONS[s]()).join('');
@@ -94,7 +94,7 @@ function knowledge() {
 
 // standalone printable document (used to build the downloadable PDF)
 function printDoc(css = '') {
-  const upd = new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const upd = new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
   const sec = ['layers', 'tiers', 'cheat', 'ids', 'grades', 'prizes', 'abc'].map((k) => k === 'tiers' ? SECTIONS[k]().replace('<section class="g-sec">', '<section class="g-sec p-brk">') : SECTIONS[k]()).join('');
   return `<!doctype html><html lang="en-MY"><head><meta charset="utf-8"><title>${esc(G.title)} | The AQ Times</title>
 <style>${css}

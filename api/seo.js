@@ -181,11 +181,23 @@ ${(json || []).map(ld).join('\n')}
       <p><a href="/">Open the app</a> · <a href="/updates">AQ Smash updates</a> · <a href="/news">All sports news</a> · <a href="/tournaments">Tournaments</a> · <a href="/guide">Badminton guide</a> · <a href="/about">About &amp; FAQ</a> · <a href="/feed.xml">RSS</a></p>
     </footer>
   </main>
+  ${tabBar(path)}
 </div>
+<script>(function(){function f(){document.documentElement.style.setProperty("--app-h",window.innerHeight+"px")}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300)})})();</script>
 </body>
 </html>`;
 }
 
+const TAB_ICONS = {
+  today: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>',
+  news: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5h11l5 5v9z"/><path d="M8 13h8M8 16h5"/></svg>',
+  events: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+  ann: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h4l6 4V6L7 10H3z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>',
+  me: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+};
+// same bottom bar as the app, as links, so web pages never lose it
+const tabOf = (path) => /^\/news/.test(path) ? 'news' : /^\/(tournaments|organisers)/.test(path) ? 'events' : /^\/updates/.test(path) ? 'ann' : path === '/' ? 'today' : '';
+const tabBar = (path) => `<nav class="tabs" aria-label="Main" style="--n:5">${[['today', 'Today', '/'], ['news', 'News', '/?tab=news'], ['events', 'Events', '/?tab=events'], ['ann', 'Updates', '/?tab=ann'], ['me', 'Me', '/?tab=me']].map(([k, l, h]) => `<a href="${h}"${tabOf(path) === k ? ' aria-current="page"' : ''}><span class="ic">${TAB_ICONS[k]}</span>${l}</a>`).join('')}</nav>`;
 const label = (t, sq = '') => `<div class="label"><span class="sq ${sq}"></span><span>${esc(t)}</span><span class="ln"></span></div>`;
 const storyItem = (s, h = 'h3') => {
   const l = lead(s.summary);

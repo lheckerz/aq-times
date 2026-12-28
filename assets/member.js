@@ -343,6 +343,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (state.s
 document.addEventListener('click', (e) => {
   const tr = e.target.closest('[data-ev]');
   if (tr) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'join_click', join_target: tr.dataset.ev }); } catch {} }
+  const ga = !e.defaultPrevented && e.target.closest('a[href^="/guide"]');
+  if (ga && !ga.hasAttribute('data-act')) { const m = /^\/guide(?:\/([a-z0-9-]+))?\/?$/.exec(ga.getAttribute('href')); if (m) { e.preventDefault(); openGuide(m[1] || ''); return; } }
   const el = e.target.closest('[data-act]');
   if (!el || el.tagName === 'SELECT') return;
   const [act, val] = el.dataset.act.split(/:(.*)/s);
@@ -356,7 +358,7 @@ document.addEventListener('click', (e) => {
   if (act === 'ev-share') { shareEvent(val); return; }
   if (act === 'ev-scope') { setScope(val); render(); return; }
   if (act === 'ev-sport') { setSport(val); render(); return; }
-  if (act === 'tab') { state.tab = val; render(); $('#scroll').scrollTop = 0; try { history.replaceState(null, '', val === 'events' ? '/?tab=events' : '/'); } catch {} }
+  if (act === 'tab') { state.tab = val; render(); $('#scroll').scrollTop = 0; try { history.replaceState(null, '', val === 'today' ? '/' : '/?tab=' + val); } catch {} }
   else if (act === 'open') {
     state.open[val] = !state.open[val];
     state.seen[val] = true; LS.set('aq.seen', state.seen); render();
@@ -401,7 +403,7 @@ async function checkAdmin() {
 }
 
 (async function start() {
-  if (new URLSearchParams(location.search).get('tab') === 'events') state.tab = 'events';
+  { const t = new URLSearchParams(location.search).get('tab'); if (['events', 'news', 'ann', 'me'].includes(t)) state.tab = t; }
   render();
   await Promise.all([loadAnns(), loadStories(), loadTicker(), loadFeed(), loadSettings(), loadEvents(), loadGeo()]);
   ev.settings = state.settings;
