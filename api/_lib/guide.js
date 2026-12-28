@@ -5,6 +5,7 @@ const G = require('../../assets/guide.json');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COMMUNITY = 'https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy';
 const WA = '60185959588';
+const PDF = '/aq-times-badminton-guide.pdf';
 
 const pageOf = (slug) => G.pages.find((p) => p.slug === (slug || ''));
 const pathOf = (p) => (p.slug ? `/guide/${p.slug}` : '/guide');
@@ -37,7 +38,7 @@ const SECTIONS = {
   grades: () => `<section class="g-sec"><h2 class="g-h2">Inside the BWF: tournament grades</h2>
     <div class="g-grades">${G.grades.map((g) => `<div class="g-grade"><b>${esc(g.grade)}</b><span>${esc(g.what)}</span></div>`).join('')}</div></section>`,
   prizes: () => { const max = Math.max(...G.prizes.map((p) => p.usd)); return `<section class="g-sec"><h2 class="g-h2">BWF prize money by level (2027)</h2>
-    <div class="g-bars">${G.prizes.map((p) => `<div class="g-bar"><span class="g-bl">${esc(p.level)}${p.eg ? `<small>${esc(p.eg)}</small>` : ''}</span><span class="g-bt"><i style="width:${Math.max(1.5, (p.usd / max) * 100).toFixed(1)}%"></i><b>${esc(p.label)}</b></span></div>`).join('')}</div>
+    <div class="g-bars">${G.prizes.map((p) => `<div class="g-bar"><span class="g-bl">${esc(p.level)}${p.eg ? `<small>${esc(p.eg)}</small>` : ''}</span><span class="g-bt"><i style="width:${Math.max(1.5, (p.usd / max) * 78).toFixed(1)}%"></i><b>${esc(p.label)}</b></span></div>`).join('')}</div>
     <p class="g-note">${esc(G.prizesNote)}</p></section>`; },
   cheat: () => `<section class="g-sec"><h2 class="g-h2">Cheat sheet: local categories side by side</h2>
     <div class="g-tablewrap"><table class="ev-table g-table"><thead><tr><th>Category</th><th>Who it's for</th><th>BAM / BWF ID?</th><th>Scoring</th><th>Prizes</th></tr></thead><tbody>${G.tiers.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.for)}</td><td>${esc(t.idShort)}</td><td>${esc(t.scoring)}</td><td>${esc(t.prizes)}</td></tr>`).join('')}</tbody></table></div></section>`,
@@ -50,7 +51,8 @@ function others(p) { return G.pages.filter((x) => x.slug !== p.slug); }
 // the body of a guide page (used by the web page and the in-app sheet)
 function body(slug, settings = {}, inApp = false) {
   const p = pageOf(slug); if (!p) return null;
-  let h = `<div class="g-k">THE AQ TIMES · BADMINTON GUIDE</div><h1 class="${inApp ? 'ev-title' : 'seo-h1'}">${esc(p.h1)}</h1><p class="sum">${esc(p.slug ? p.desc : G.lede)}</p><p class="hint">Updated ${esc(new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>`;
+  let h = `<div class="g-k">THE AQ TIMES · BADMINTON GUIDE</div><h1 class="${inApp ? 'ev-title' : 'seo-h1'}">${esc(p.h1)}</h1><p class="sum">${esc(p.slug ? p.desc : G.lede)}</p><p class="hint">Updated ${esc(new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
+  <div class="g-tools"><a class="btn ghost sm" href="${PDF}" download data-ev="guide:pdf">⬇ Download the PDF guide</a><a class="btn ghost sm" href="https://wa.me/?text=${encodeURIComponent('How badminton works in Malaysia: BWF, BAM, JHBA and the Bakat Baru to Open levels, explained simply. ' + 'https://aqtimes.news' + pathOf(p))}" target="_blank" rel="noopener" data-ev="guide:share-wa">Share on WhatsApp</a></div>`;
   h += cta(settings);
   h += p.sections.map((s) => SECTIONS[s]()).join('');
   const faq = faqFor(p);
@@ -90,4 +92,43 @@ function knowledge() {
   ].join('\n');
 }
 
-module.exports = { G, pageOf, pathOf, body, jsonLd, knowledge, cta };
+// standalone printable document (used to build the downloadable PDF)
+function printDoc(css = '') {
+  const upd = new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const sec = ['layers', 'tiers', 'cheat', 'ids', 'grades', 'prizes', 'abc'].map((k) => k === 'tiers' ? SECTIONS[k]().replace('<section class="g-sec">', '<section class="g-sec p-brk">') : SECTIONS[k]()).join('');
+  return `<!doctype html><html lang="en-MY"><head><meta charset="utf-8"><title>${esc(G.title)} | The AQ Times</title>
+<style>${css}
+:root{--display:'Archivo','Archivo Black',system-ui,sans-serif}
+@page{size:A4;margin:14mm 14mm 16mm}
+html,body{background:#fff;height:auto}
+body{font-family:var(--sans);color:var(--navy);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc{max-width:none;margin:0}
+.p-mast{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid var(--navy);padding-bottom:8px}
+.p-wm{font:900 30px var(--display);letter-spacing:-.01em}.p-wm i{font-style:normal;font-size:15px;margin-right:4px}.p-wm b{color:var(--green)}.p-wm em{font-style:italic;color:var(--blue)}
+.p-meta{font:700 10px var(--sans);letter-spacing:.12em;color:var(--muted);text-align:right}
+h1.p-h1{font:900 30px/1.1 var(--display);margin:16px 0 8px}
+.p-lede{font:500 13.5px/1.55 var(--sans);color:var(--body);margin:0 0 6px}
+.g-h2{break-after:avoid}
+.g-tier,.g-layer,.g-id,.g-grade,.g-cta,.g-stairs,.g-bars,.p-qa,.g-tablewrap{break-inside:avoid}
+.g-table{min-width:0;width:100%}
+.ev-table{border-collapse:collapse;width:100%;font:400 11.5px/1.4 var(--sans)}
+.ev-table th,.ev-table td{border:1px solid var(--line);padding:6px 7px;text-align:left;vertical-align:top}
+.ev-table th{background:var(--navy);color:#fff;font-weight:800}
+.p-qa{margin:0 0 10px}.p-qa b{display:block;font:800 13px/1.4 var(--sans)}.p-qa span{font:400 12.5px/1.5 var(--sans);color:var(--body)}
+.p-src{font:500 10.5px/1.5 var(--sans);color:var(--muted);margin-top:16px;border-top:1px solid var(--line);padding-top:8px}
+.p-src a{color:var(--blue)}
+.g-cta .btn{text-decoration:none}
+.p-brk{break-before:page}
+</style></head><body><div class="doc">
+<div class="p-mast"><div class="p-wm"><i>THE</i><b>AQ</b> <em>TIMES</em></div><div class="p-meta">BADMINTON GUIDE<br>aqtimes.news/guide · Updated ${esc(upd)}</div></div>
+<h1 class="p-h1">How badminton works in Malaysia</h1>
+<p class="p-lede">${esc(G.lede)}</p>
+${cta({}, true)}
+${sec}
+<section class="g-sec p-brk"><h2 class="g-h2">Questions players ask</h2>${G.faq.map(([q, a]) => `<div class="p-qa"><b>${esc(q)}</b><span>${esc(a)}</span></div>`).join('')}</section>
+${cta({}, true)}
+<p class="p-src">Read it online, always up to date: <a href="https://aqtimes.news/guide">aqtimes.news/guide</a>. Sources: ${G.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}. Category rules vary by organiser: always check the tournament's own terms. Published by The AQ Times for the AQ Smash community, Johor Bahru, Malaysia.</p>
+</div></body></html>`;
+}
+
+module.exports = { G, pageOf, pathOf, body, jsonLd, knowledge, cta, printDoc };
