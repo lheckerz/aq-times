@@ -5,7 +5,7 @@ const G = require('../../assets/guide.json');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COMMUNITY = 'https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy';
 const WA = '60185959588';
-const PDF = '/aq-times-badminton-guide.pdf';
+const PDF = '/aq-times-badminton-guide.pdf?v=e8e04338';
 
 const pageOf = (slug) => G.pages.find((p) => p.slug === (slug || ''));
 const pathOf = (p) => (p.slug ? `/guide/${p.slug}` : '/guide');
@@ -106,7 +106,13 @@ function knowledge() {
 // standalone printable document (used to build the downloadable PDF)
 function printDoc(css = '') {
   const upd = new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
-  const sec = ['layers', 'finder', 'pairs', 'cheat', 'tiers', 'ids', 'grades', 'prizes', 'abc'].map((k) => k === 'finder' ? SECTIONS[k]().replace('<section class="g-sec">', '<section class="g-sec p-brk">') : SECTIONS[k]()).join('');
+  // same content, same order as the main guide page on the site (G.pages[0])
+  const main = G.pages[0];
+  const sec = main.sections.map((k) => SECTIONS[k]()).join('');
+  const S = 'https://aqtimes.news';
+  const LINKS = [['Join the AmpQuartz Badminton Club WhatsApp group', COMMUNITY], ['ABC League app', 'https://abcleague.app'], ['Ask AQ Smash on WhatsApp: +60 18-595 9588', 'https://wa.me/' + WA], ['AQ Smash', 'https://aqsmash.com'], ['The AQ Times', S], ['This guide online', S + '/guide'], ['Tournaments near Johor', S + '/tournaments/badminton-johor']];
+  const linkBox = `<div class="p-links">${LINKS.map(([t, u]) => `<a href="${esc(u)}"><b>${esc(t)}</b><span>${esc(u.replace(/^https:\/\//, ''))}</span></a>`).join('')}</div>`;
+  const more = `<nav class="g-more" aria-label="More of the guide"><div class="g-k">MORE IN THE GUIDE, ONLINE</div>${G.pages.filter((x) => x.slug).map((x) => `<a href="${S + pathOf(x)}">${esc(x.h1)} ›</a>`).join('')}<a href="${S}/tournaments">Find a tournament near you ›</a></nav>`;
   return `<!doctype html><html lang="en-MY"><head><meta charset="utf-8"><title>${esc(G.title)} | The AQ Times</title>
 <style>${css}
 :root{--display:'Archivo','Archivo Black',system-ui,sans-serif}
@@ -130,14 +136,22 @@ h1.p-h1{font:900 30px/1.1 var(--display);margin:16px 0 8px}
 .p-src a{color:var(--blue)}
 .g-cta .btn{text-decoration:none}
 .p-brk{break-before:page}
+.g-exi,.g-rules li,.g-find li,.g-mx,.g-ex,.g-more{break-inside:avoid}
+.g-sec:has(.g-mx),.g-sec:has(.g-find),.g-sec:has(.g-ids){break-inside:avoid}
+.g-h3{break-after:avoid}
+.p-links{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.p-links a{display:flex;flex-direction:column;gap:1px;padding:7px 9px;border:1px solid rgba(255,255,255,.35);text-decoration:none}
+.p-links b{font:800 11px/1.3 var(--sans);color:#fff}.p-links span{font:600 10px var(--sans);color:var(--lightgreen)}
+.g-more a{text-decoration:underline;text-underline-offset:2px}
 </style></head><body><div class="doc">
 <div class="p-mast"><div class="p-wm"><i>THE</i><b>AQ</b> <em>TIMES</em></div><div class="p-meta">BADMINTON GUIDE<br>aqtimes.news/guide · Updated ${esc(upd)}</div></div>
 <h1 class="p-h1">How badminton works in Malaysia</h1>
 <p class="p-lede">${esc(G.lede)}</p>
-${cta({}, true)}
+${cta({}).replace('</aside>', linkBox + '</aside>')}
 ${sec}
-<section class="g-sec p-brk"><h2 class="g-h2">Questions players ask</h2>${G.faq.map(([q, a]) => `<div class="p-qa"><b>${esc(q)}</b><span>${esc(a)}</span></div>`).join('')}</section>
-${cta({}, true)}
+<section class="g-sec"><h2 class="g-h2">Questions players ask</h2>${faqFor(main).map(([q, a]) => `<div class="p-qa"><b>${esc(q)}</b><span>${esc(a)}</span></div>`).join('')}</section>
+${cta({}, true).replace('</aside>', linkBox + '</aside>')}
+${more}
 <p class="p-src">Read it online, always up to date: <a href="https://aqtimes.news/guide">aqtimes.news/guide</a>. Sources: ${G.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}. Category rules vary by organiser: always check the tournament's own terms. Published by The AQ Times for the AQ Smash community, Johor Bahru, Malaysia.</p>
 </div></body></html>`;
 }
