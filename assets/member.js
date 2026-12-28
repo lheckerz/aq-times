@@ -358,7 +358,7 @@ document.addEventListener('click', (e) => {
   if (act === 'ev-share') { shareEvent(val); return; }
   if (act === 'ev-scope') { setScope(val); render(); return; }
   if (act === 'ev-sport') { setSport(val); render(); return; }
-  if (act === 'tab') { state.tab = val; render(); $('#scroll').scrollTop = 0; try { history.replaceState(null, '', val === 'today' ? '/' : '/?tab=' + val); } catch {} }
+  if (act === 'tab') { const hadSheet = state.story || state.event || state.org || state.guide != null; state.story = null; state.event = null; state.org = null; state.guide = null; if (hadSheet) renderSheet(); state.tab = val; render(); $('#scroll').scrollTop = 0; try { history.replaceState(null, '', val === 'today' ? '/' : '/?tab=' + val); } catch {} }
   else if (act === 'open') {
     state.open[val] = !state.open[val];
     state.seen[val] = true; LS.set('aq.seen', state.seen); render();
@@ -416,5 +416,6 @@ async function checkAdmin() {
   setInterval(() => { $('#dateLong').textContent = fmtDateLong(); }, 60000);
   setInterval(() => { loadStories().then(() => { render(); if (state.story) renderSheet(); }); }, 5 * 60000); // backup refresh if live updates drop
   setInterval(() => loadWeather().then(render), 30 * 60000);
+  { const t = document.getElementById('tabs'); const f = () => document.documentElement.style.setProperty('--tabs-h', t.offsetHeight + 'px'); f(); addEventListener('resize', f); try { new ResizeObserver(f).observe(t); } catch {} }
   registerSW(); pullToRefresh(document.getElementById('scroll'));
 })();
