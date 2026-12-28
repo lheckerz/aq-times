@@ -53,8 +53,8 @@
       "alias": "Club level",
       "level": "Regular club player",
       "for": "Regular club players with solid footwork and doubles rotation",
-      "id": "Limited: usually at most 1 BAM ID holder per pair, and no State Closed semi-finalists or finalists",
-      "idShort": "Limited",
+      "id": "Limited: in doubles, at most 1 BAM ID holder per pair (the partner must have no ID); in singles, BAM ID holders are usually not allowed. No State Closed semi-finalists or finalists",
+      "idShort": "Doubles: 1 per pair",
       "rules": [
         "Past Bakat Baru finalists usually move up to this level.",
         "Organisers often ask for a RM300 to RM500 protest deposit to discourage 'sandbagging' (strong players entering a lower category)."
@@ -199,6 +199,10 @@
       "Bakat Baru is for beginners and bars all BAM/BWF ID holders. Amatur (Novice) is for regular club players with solid basics and usually allows at most one BAM ID holder per doubles pair, with no State Closed semi-finalists or finalists."
     ],
     [
+      "Do the ID rules apply to singles and doubles?",
+      "Yes. The rules check every player. In singles only you need to fit the category. In doubles and mixed doubles both partners must fit, so the stronger player decides your lowest category. The exception is Amatur, which usually allows one BAM ID holder per pair if the partner has no ID."
+    ],
+    [
       "What is a BAM ID?",
       "A BAM ID is the official player registration issued by the Badminton Association of Malaysia, needed for state and national events. Having one does not mean a player is on the national team: state juniors and district competitors get BAM IDs too."
     ],
@@ -266,6 +270,7 @@
       "sections": [
         "layers",
         "finder",
+        "pairs",
         "cheat",
         "tiers",
         "ids",
@@ -280,6 +285,7 @@
       "desc": "What Bakat Baru, Amatur (Novice), Semi-Pro and Pro/Open mean on a Malaysian badminton tournament poster: who can enter, BAM ID rules, scoring and prizes.",
       "sections": [
         "finder",
+        "pairs",
         "cheat",
         "tiers",
         "ids",
@@ -288,10 +294,11 @@
       "faq": [
         0,
         1,
-        4,
+        2,
         5,
         6,
-        7
+        7,
+        8
       ]
     },
     {
@@ -301,13 +308,15 @@
       "desc": "What a BAM ID and a BWF ID are, who gets them, and which badminton tournament categories each one lets you enter in Malaysia.",
       "sections": [
         "ids",
-        "tiers",
+        "pairs",
+        "cheat",
         "layers"
       ],
       "faq": [
-        2,
         3,
         4,
+        2,
+        5,
         0
       ]
     },
@@ -322,8 +331,8 @@
         "layers"
       ],
       "faq": [
-        8,
-        9
+        9,
+        10
       ]
     },
     {
@@ -337,9 +346,9 @@
         "ids"
       ],
       "faq": [
-        10,
-        3,
-        11
+        11,
+        4,
+        12
       ]
     },
     {
@@ -350,11 +359,12 @@
       "sections": [
         "abc",
         "finder",
+        "pairs",
         "cheat",
         "layers"
       ],
       "faq": [
-        11,
+        12,
         0,
         1
       ]
@@ -400,7 +410,10 @@
         ]
       },
       {
-        "label": "No BAM / BWF ID",
+        "group": "SINGLES · only you are checked"
+      },
+      {
+        "label": "You have no BAM / BWF ID",
         "cells": [
           "yes",
           "yes",
@@ -409,16 +422,49 @@
         ]
       },
       {
-        "label": "Have a BAM ID",
+        "label": "You have a BAM ID",
         "cells": [
           "no",
-          "1 per pair",
+          "Usually no",
           "yes",
           "yes"
         ]
       },
       {
-        "label": "State Closed semi-finalist",
+        "group": "DOUBLES & MIXED · both players are checked"
+      },
+      {
+        "label": "Neither of you has an ID",
+        "cells": [
+          "yes",
+          "yes",
+          "yes",
+          "yes"
+        ]
+      },
+      {
+        "label": "One of you has a BAM ID",
+        "cells": [
+          "no",
+          "yes",
+          "yes",
+          "yes"
+        ]
+      },
+      {
+        "label": "Both of you have BAM IDs",
+        "cells": [
+          "no",
+          "no",
+          "yes",
+          "yes"
+        ]
+      },
+      {
+        "group": "ANYONE, SINGLES OR DOUBLES"
+      },
+      {
+        "label": "State Closed semi-finalist or finalist",
         "cells": [
           "no",
           "no",
@@ -445,6 +491,9 @@
         ]
       },
       {
+        "group": "HOW IT'S PLAYED"
+      },
+      {
         "label": "Scoring",
         "cells": [
           "15×3 or 30×1",
@@ -463,5 +512,54 @@
         ]
       }
     ]
-  }
+  },
+  "pairs": {
+    "rules": [
+      "The rules check every player, one by one.",
+      "Singles: only you need to fit the category.",
+      "Doubles and mixed doubles: both of you must fit it. The stronger player decides your lowest category.",
+      "The one exception is Amatur: one BAM ID holder is allowed in a pair, as long as the partner has no ID."
+    ],
+    "examples": [
+      {
+        "who": "Aiman plays singles. No ID, first tournament.",
+        "can": [
+          "Bakat Baru",
+          "Amatur",
+          "Semi-Pro",
+          "Pro / Open"
+        ]
+      },
+      {
+        "who": "Mei plays singles and has a BAM ID from state juniors.",
+        "can": [
+          "Semi-Pro",
+          "Pro / Open"
+        ]
+      },
+      {
+        "who": "Aiman (no ID) pairs with Mei (BAM ID) in mixed doubles.",
+        "can": [
+          "Amatur",
+          "Semi-Pro",
+          "Pro / Open"
+        ]
+      },
+      {
+        "who": "Mei (BAM ID) pairs with Raj (BAM ID) in doubles.",
+        "can": [
+          "Semi-Pro",
+          "Pro / Open"
+        ]
+      },
+      {
+        "who": "Raj reached the Johor State Closed semi-final.",
+        "can": [
+          "Semi-Pro",
+          "Pro / Open"
+        ]
+      }
+    ]
+  },
+  "finderNote": "Playing doubles? Do the check for both of you. Your pair plays at the higher of your two answers. The exception is Amatur, which allows one BAM ID holder if the partner has no ID."
 }

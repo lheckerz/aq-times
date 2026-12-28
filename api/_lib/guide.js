@@ -43,11 +43,14 @@ const SECTIONS = {
   cheat: () => { const M = G.matrix; const cell = (v) => v === 'yes' ? '<b class="g-y" aria-label="Allowed">✓</b>' : v === 'no' ? '<b class="g-n" aria-label="Not allowed">✗</b>' : `<span>${esc(v)}</span>`; return `<section class="g-sec"><h2 class="g-h2">Cheat sheet: who can enter which category</h2>
     <p class="g-p">Read across a row: <b class="g-y">✓</b> means you can usually enter, <b class="g-n">✗</b> means you usually can't.</p>
     <div class="g-mx" role="table" aria-label="Who can enter each badminton category"><div class="g-mx-r g-mx-h" role="row"><span role="columnheader"></span>${M.cols.map((c, i) => `<span role="columnheader" class="s${i + 1}">${esc(c)}</span>`).join('')}</div>
-    ${M.rows.map((r) => `<div class="g-mx-r" role="row"><span role="rowheader">${esc(r.label)}</span>${r.cells.map((v) => `<span role="cell">${cell(v)}</span>`).join('')}</div>`).join('')}</div>
+    ${M.rows.map((r) => r.group ? `<div class="g-mx-g" role="row"><span role="rowheader">${esc(r.group)}</span></div>` : `<div class="g-mx-r" role="row"><span role="rowheader">${esc(r.label)}</span>${r.cells.map((v) => `<span role="cell">${cell(v)}</span>`).join('')}</div>`).join('')}</div>
     <p class="g-note">Moving up is always allowed: a Bakat Baru player can enter Amatur or Semi-Pro. Moving down is what the rules stop. Always check the tournament's own terms.</p></section>`; },
   finder: () => `<section class="g-sec"><h2 class="g-h2">Which category am I? Check in 10 seconds</h2>
     <p class="g-p">Start at question 1. The first "yes" is your category.</p>
-    <ol class="g-find">${G.finder.map((f, i) => `<li><span class="g-fq"><b>${i + 1}</b>${esc(f.q)}</span><span class="g-fa ${f.k}">${i < G.finder.length - 1 ? 'Yes → ' : '→ '}${esc(f.to)}</span></li>`).join('')}</ol></section>`,
+    <ol class="g-find">${G.finder.map((f, i) => `<li><span class="g-fq"><b>${i + 1}</b>${esc(f.q)}</span><span class="g-fa ${f.k}">${i < G.finder.length - 1 ? 'Yes → ' : '→ '}${esc(f.to)}</span></li>`).join('')}</ol><p class="g-note"><b>Doubles:</b> ${esc(G.finderNote)}</p></section>`,
+  pairs: () => { const tone = { 'Bakat Baru': 's1', Amatur: 's2', 'Semi-Pro': 's3', 'Pro / Open': 's4' }; return `<section class="g-sec"><h2 class="g-h2">Singles or doubles: who do the rules apply to?</h2>
+    <ul class="g-rules">${G.pairs.rules.map((r, i) => `<li${i === G.pairs.rules.length - 1 ? ' class="x"' : ''}>${esc(r)}</li>`).join('')}</ul>
+    <h3 class="g-h3">Examples</h3><div class="g-ex">${G.pairs.examples.map((e) => `<div class="g-exi"><p>${esc(e.who)}</p><div class="g-tags"><span class="g-tl">Can enter:</span>${e.can.map((c) => `<span class="g-tag ${tone[c]}">${esc(c)}</span>`).join('')}</div></div>`).join('')}</div></section>`; },
   abc: () => `<section class="g-sec g-abc"><h2 class="g-h2">${esc(G.abc.title)}</h2>${G.abc.body.map((b) => `<p class="g-p">${esc(b)}</p>`).join('')}</section>`,
 };
 
@@ -90,6 +93,7 @@ function knowledge() {
     `- ${G.layersNote}`,
     ...G.tiers.map((t) => `- ${t.name} (${t.alias}): for ${t.for.toLowerCase()}. BAM/BWF ID: ${t.id}. Scoring: ${t.scoring}. Prizes: ${t.prizes}.`),
     `- ${G.tiersNote}`,
+    `- Singles and doubles: ${G.pairs.rules.join(' ')} ${G.finderNote}`,
     `- Which category am I: ${G.finder.map((f) => f.q + ' → ' + f.to).join(' ')}`,
     ...G.ids.map((x) => `- ${x.name}: ${x.what} Fits ${x.fits}.`),
     `- ${G.idsNote}`,
@@ -102,7 +106,7 @@ function knowledge() {
 // standalone printable document (used to build the downloadable PDF)
 function printDoc(css = '') {
   const upd = new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
-  const sec = ['layers', 'finder', 'cheat', 'tiers', 'ids', 'grades', 'prizes', 'abc'].map((k) => k === 'finder' ? SECTIONS[k]().replace('<section class="g-sec">', '<section class="g-sec p-brk">') : SECTIONS[k]()).join('');
+  const sec = ['layers', 'finder', 'pairs', 'cheat', 'tiers', 'ids', 'grades', 'prizes', 'abc'].map((k) => k === 'finder' ? SECTIONS[k]().replace('<section class="g-sec">', '<section class="g-sec p-brk">') : SECTIONS[k]()).join('');
   return `<!doctype html><html lang="en-MY"><head><meta charset="utf-8"><title>${esc(G.title)} | The AQ Times</title>
 <style>${css}
 :root{--display:'Archivo','Archivo Black',system-ui,sans-serif}
@@ -116,7 +120,7 @@ body{font-family:var(--sans);color:var(--navy);-webkit-print-color-adjust:exact;
 h1.p-h1{font:900 30px/1.1 var(--display);margin:16px 0 8px}
 .p-lede{font:500 13.5px/1.55 var(--sans);color:var(--body);margin:0 0 6px}
 .g-h2{break-after:avoid}
-.g-tier,.g-layer,.g-id,.g-grade,.g-cta,.g-stairs,.g-bars,.p-qa,.g-tablewrap{break-inside:avoid}
+.g-tier,.g-layer,.g-id,.g-grade,.g-cta,.g-stairs,.g-bars,.p-qa,.g-tablewrap,.g-exi,.g-rules li,.g-find li,.g-mx-r,.g-mx-g{break-inside:avoid}
 .g-table{min-width:0;width:100%}
 .ev-table{border-collapse:collapse;width:100%;font:400 11.5px/1.4 var(--sans)}
 .ev-table th,.ev-table td{border:1px solid var(--line);padding:6px 7px;text-align:left;vertical-align:top}
