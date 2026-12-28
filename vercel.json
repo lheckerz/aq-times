@@ -85,6 +85,14 @@
       "destination": "/api/seo?page=organiser&slug=:slug"
     },
     {
+      "source": "/guide",
+      "destination": "/api/seo?page=guide"
+    },
+    {
+      "source": "/guide/:slug",
+      "destination": "/api/seo?page=guide&slug=:slug"
+    },
+    {
       "source": "/tournaments",
       "destination": "/api/seo?page=tournaments"
     },
@@ -138,7 +146,7 @@
   ],
   "functions": {
     "api/seo.js": {
-      "includeFiles": "shell.html",
+      "includeFiles": "{shell.html,assets/guide.json}",
       "maxDuration": 15
     },
     "api/ask.js": {

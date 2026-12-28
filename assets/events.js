@@ -220,6 +220,7 @@ export function eventSheetHTML(e) {
     <h1 id="sheetTitle" class="ev-title">${esc(e.title)}</h1>${e.featured ? '<span class="ev-pill">Featured event</span>' : ''}
     ${e.description ? `<p class="ev-lede">${esc(e.description)}</p>` : ''}
     <table class="ev-table"><thead><tr><th>Details</th><th>Information</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+    ${divs.length || e.categories ? `<p class="hint" style="margin:8px 0 0"><button type="button" class="linkbtn" data-act="guide:badminton-tournament-levels-malaysia">Not sure which category fits you? Read the levels guide ›</button></p>` : ''}
     ${divs.length ? `<h2 class="ev-h2">Categories &amp; entry fees</h2><table class="ev-table ev-div"><thead><tr><th>Category</th><th>Fee</th><th>Spots</th></tr></thead><tbody>${divs.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.fee || '—')}</td><td>${esc(x.spots || '—')}</td></tr>`).join('')}</tbody></table>` : ''}
     ${o ? `<button type="button" class="org-card" data-act="org:${esc(o.id)}"><span class="org-k">ORGANISER</span><b>${esc(o.name)}</b>${trustBadge(o, true)}<span class="org-s">${esc(o.summary || TRUST[trustKey(o)][2])}</span><span class="ev-more">See their profile and past tournaments ›</span></button>` : ''}
     ${unconfirmed(e) ? '<p class="ev-unconf">Found online by The AQ Times and not yet confirmed by the organiser.</p>' : ''}
@@ -264,7 +265,8 @@ export function eventsView() {
   const list = byCity(ev.scope === 'near' && ev.city ? all.filter((e) => e.country === cityCountry) : all);
   const countries = [...new Set(ev.list.map((e) => e.country))].sort((a, b) => (a === h0.country ? -1 : b === h0.country ? 1 : (COUNTRY[a] || a).localeCompare(COUNTRY[b] || b)));
   const where = ev.city ? ev.city.slice(2) : ev.scope === 'near' ? 'near you' : ev.scope === 'SEA' ? 'Southeast Asia' : ev.scope === 'world' ? 'worldwide' : COUNTRY[ev.scope] || ev.scope;
-  let h = `<div class="ev-head"><h2 class="ev-h">Tournaments &amp; Events</h2><p class="hint">Badminton, pickleball and tennis tournaments, nearest to you first. Tap any event for the full details.</p></div>`;
+  let h = `<div class="ev-head"><h2 class="ev-h">Tournaments &amp; Events</h2><p class="hint">Badminton, pickleball and tennis tournaments, nearest to you first. Tap any event for the full details.</p></div>
+  <button type="button" class="g-promo" data-act="guide:badminton-tournament-levels-malaysia"><span class="g-promo-k">BADMINTON GUIDE</span><b>Bakat Baru, Amatur, Semi-Pro or Open: which category is yours?</b><span>How BWF, BAM and JHBA fit together, and what a BAM ID means ›</span></button>`;
   h += `<div class="ev-filters"><div class="ev-where">
     <label class="ev-sel"><span>Country</span><select data-act="ev-country">
       <option value="near" ${ev.scope === 'near' ? 'selected' : ''}>📍 Near me</option>

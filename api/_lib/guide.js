@@ -1,0 +1,93 @@
+// Badminton guide (BWF, BAM, JHBA, tournament levels, AmpQuartz Badminton Club).
+// One source, assets/guide.json, rendered here for the web pages, the in-app guide and AQ AI.
+const G = require('../../assets/guide.json');
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COMMUNITY = 'https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy';
+const WA = '60185959588';
+
+const pageOf = (slug) => G.pages.find((p) => p.slug === (slug || ''));
+const pathOf = (p) => (p.slug ? `/guide/${p.slug}` : '/guide');
+
+function cta(settings = {}, big = false) {
+  const channel = /^https:\/\/(www\.)?whatsapp\.com\/channel\//.test(settings.whatsapp_channel || '') ? settings.whatsapp_channel : '';
+  const ask = `https://wa.me/${WA}?text=${encodeURIComponent("Hi AQ Smash, I read the badminton guide on The AQ Times and I'd like to join the AmpQuartz Badminton Club. Which session suits my level?")}`;
+  return `<aside class="g-cta${big ? ' big' : ''}"><div class="g-cta-k">AMPQUARTZ BADMINTON CLUB · JOHOR BAHRU</div>
+    <h2>${big ? 'Play with 4,000+ members in JB' : 'Find your level. Find your people.'}</h2>
+    <p>${big ? 'Social sessions at Austin Sports Hub, Rally 7 and Bubble Sports, fair matches for every level from Bakat Baru up, the ABC League and community events.' : 'From your first Bakat Baru game to Semi-Pro: join the AmpQuartz Badminton Club community.'}</p>
+    <div class="g-cta-b"><a class="btn" href="${COMMUNITY}" target="_blank" rel="noopener" data-ev="join:guide-group">Join our WhatsApp group</a>
+    ${channel ? `<a class="btn ghost-w" href="${esc(channel)}" target="_blank" rel="noopener" data-ev="join:guide-channel">Follow our WhatsApp channel</a>` : ''}
+    ${big ? `<a class="btn ghost-w" href="${esc(G.abc.league)}" target="_blank" rel="noopener" data-ev="join:guide-league">Open the ABC League app</a><a class="g-cta-a" href="${ask}" target="_blank" rel="noopener" data-ev="join:guide-ask">Not sure of your level? Ask us on WhatsApp ›</a>` : ''}</div></aside>`;
+}
+
+const SECTIONS = {
+  layers: () => `<section class="g-sec"><h2 class="g-h2">One sport, four layers of authority</h2>
+    <p class="g-p">Every tournament in Malaysia follows the same Laws of Badminton, written at the top by the BWF, while a different body runs each layer below it.</p>
+    <ol class="g-layers">${G.layers.map((l) => `<li class="g-layer t-${l.tone}"><b>${l.n}. ${esc(l.name)}</b><span>${esc(l.role)}</span></li>`).join('')}</ol>
+    <p class="g-note">${esc(G.layersNote)}</p></section>`,
+  tiers: () => `<section class="g-sec"><h2 class="g-h2">The four Malaysian tournament levels</h2>
+    <p class="g-p">Local organisers split players into four categories so matches stay fair. The main gate is whether a player holds a <b>BAM ID</b> or <b>BWF ID</b>, proof they have competed in official state, national or international events.</p>
+    <div class="g-stairs" role="img" aria-label="Skill staircase: Bakat Baru, Amatur, Semi-Pro, Pro/Open">${G.tiers.map((t, i) => `<div class="g-step s${i + 1}"><b>${esc(t.name)}</b><span>${esc(t.alias)}</span><em>ID: ${esc(t.idShort)}</em></div>`).join('')}</div>
+    <div class="g-tiers">${G.tiers.map((t, i) => `<article class="g-tier s${i + 1}" id="${t.key}"><div class="g-tn">${i + 1}</div><h3>${esc(t.name)} <small>${esc(t.alias)}</small></h3><p><b>For:</b> ${esc(t.for)}.</p><p><b>BAM / BWF ID:</b> ${esc(t.id)}.</p><ul>${t.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p class="g-meta">Scoring: ${esc(t.scoring)} · Prizes: ${esc(t.prizes)}</p></article>`).join('')}</div>
+    <p class="g-note">${esc(G.tiersNote)}</p></section>`,
+  ids: () => `<section class="g-sec"><h2 class="g-h2">BAM ID vs BWF ID: the two player "passports"</h2>
+    <p class="g-p">When a tournament poster mentions an "ID", it means one of two official player registrations: one for Malaysian competition, one for the international BWF circuit.</p>
+    <div class="g-ids">${G.ids.map((x, i) => `<div class="g-id i${i + 1}"><b>${esc(x.name)}</b><span>${esc(x.what)}</span><em>Fits: ${esc(x.fits)}</em></div>${i < G.ids.length - 1 ? `<div class="g-arrow" aria-hidden="true">${i === 0 ? 'State' : 'World'} →</div>` : ''}`).join('')}</div>
+    <p class="g-note">${esc(G.idsNote)}</p></section>`,
+  grades: () => `<section class="g-sec"><h2 class="g-h2">Inside the BWF: tournament grades</h2>
+    <div class="g-grades">${G.grades.map((g) => `<div class="g-grade"><b>${esc(g.grade)}</b><span>${esc(g.what)}</span></div>`).join('')}</div></section>`,
+  prizes: () => { const max = Math.max(...G.prizes.map((p) => p.usd)); return `<section class="g-sec"><h2 class="g-h2">BWF prize money by level (2027)</h2>
+    <div class="g-bars">${G.prizes.map((p) => `<div class="g-bar"><span class="g-bl">${esc(p.level)}${p.eg ? `<small>${esc(p.eg)}</small>` : ''}</span><span class="g-bt"><i style="width:${Math.max(1.5, (p.usd / max) * 100).toFixed(1)}%"></i><b>${esc(p.label)}</b></span></div>`).join('')}</div>
+    <p class="g-note">${esc(G.prizesNote)}</p></section>`; },
+  cheat: () => `<section class="g-sec"><h2 class="g-h2">Cheat sheet: local categories side by side</h2>
+    <div class="g-tablewrap"><table class="ev-table g-table"><thead><tr><th>Category</th><th>Who it's for</th><th>BAM / BWF ID?</th><th>Scoring</th><th>Prizes</th></tr></thead><tbody>${G.tiers.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.for)}</td><td>${esc(t.idShort)}</td><td>${esc(t.scoring)}</td><td>${esc(t.prizes)}</td></tr>`).join('')}</tbody></table></div></section>`,
+  abc: () => `<section class="g-sec g-abc"><h2 class="g-h2">${esc(G.abc.title)}</h2>${G.abc.body.map((b) => `<p class="g-p">${esc(b)}</p>`).join('')}</section>`,
+};
+
+function faqFor(p) { return (p.faq || G.faq.map((_, i) => i)).map((i) => G.faq[i]).filter(Boolean); }
+function others(p) { return G.pages.filter((x) => x.slug !== p.slug); }
+
+// the body of a guide page (used by the web page and the in-app sheet)
+function body(slug, settings = {}, inApp = false) {
+  const p = pageOf(slug); if (!p) return null;
+  let h = `<div class="g-k">THE AQ TIMES · BADMINTON GUIDE</div><h1 class="${inApp ? 'ev-title' : 'seo-h1'}">${esc(p.h1)}</h1><p class="sum">${esc(p.slug ? p.desc : G.lede)}</p><p class="hint">Updated ${esc(new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>`;
+  h += cta(settings);
+  h += p.sections.map((s) => SECTIONS[s]()).join('');
+  const faq = faqFor(p);
+  h += `<section class="g-sec"><h2 class="g-h2">Questions players ask</h2>${faq.map(([q, a]) => `<details class="g-faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`;
+  h += cta(settings, true);
+  h += `<nav class="g-more" aria-label="More of the guide"><div class="g-k">MORE IN THE GUIDE</div>${others(p).map((x) => `<a href="${pathOf(x)}" data-act="guide:${x.slug || 'main'}">${esc(x.h1)} ›</a>`).join('')}<a href="/tournaments" data-act="ev-all">Find a tournament near you ›</a></nav>`;
+  h += `<p class="g-note">Sources: ${G.sources.map(([t, u]) => `<a href="${esc(u)}" rel="noopener nofollow" target="_blank">${esc(t)}</a>`).join(' · ')}. Category rules vary by organiser: always check the tournament's own terms.</p>`;
+  return h;
+}
+
+function jsonLd(slug, SITE, ORG) {
+  const p = pageOf(slug); const url = SITE + pathOf(p);
+  const faq = faqFor(p);
+  const terms = [...G.tiers.map((t) => ({ name: t.name, description: `${t.for}. BAM/BWF ID: ${t.id}. Scoring: ${t.scoring}.` })), ...G.ids.map((x) => ({ name: x.name, description: x.what }))];
+  return [{ '@context': 'https://schema.org', '@graph': [ORG,
+    { '@type': 'Article', '@id': url + '#article', headline: p.title.slice(0, 110), description: p.desc, url, mainEntityOfPage: url, inLanguage: 'en-MY', dateModified: G.updated, datePublished: '2026-12-29', author: { '@id': SITE + '/#org' }, publisher: { '@id': SITE + '/#org' }, image: [SITE + '/share-wide.png'],
+      about: [{ '@type': 'Thing', name: 'Badminton in Malaysia' }, { '@type': 'Organization', name: 'Badminton World Federation', alternateName: 'BWF' }, { '@type': 'Organization', name: 'Badminton Association of Malaysia', alternateName: 'BAM' }, { '@type': 'Organization', name: 'Johor Badminton Association', alternateName: 'JHBA' }] },
+    { '@type': 'DefinedTermSet', '@id': SITE + '/guide#terms', name: 'Malaysian badminton tournament levels and player IDs', hasDefinedTerm: terms.map((t) => ({ '@type': 'DefinedTerm', name: t.name, description: t.description, inDefinedTermSet: SITE + '/guide#terms' })) },
+    ...(p.slug === 'ampquartz-badminton-club' || !p.slug ? [{ '@type': 'SportsOrganization', '@id': SITE + '/guide/ampquartz-badminton-club#club', name: 'AmpQuartz Badminton Club', alternateName: 'ABC', sport: 'Badminton', areaServed: 'Johor Bahru, Malaysia', description: G.abc.body[0], sameAs: [G.abc.league], parentOrganization: { '@type': 'Organization', name: 'AQ Smash' } }] : []),
+    { '@type': 'FAQPage', '@id': url + '#faq', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'The AQ Times', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: 'Badminton guide', item: SITE + '/guide' }, ...(p.slug ? [{ '@type': 'ListItem', position: 3, name: p.h1, item: url }] : [])] }] }];
+}
+
+// plain-text knowledge for AQ AI and llms files
+function knowledge() {
+  return [
+    'BADMINTON STRUCTURE IN MALAYSIA (from The AQ Times badminton guide, aqtimes.news/guide):',
+    ...G.layers.map((l) => `- Layer ${l.n}, ${l.name}: ${l.role}`),
+    `- ${G.layersNote}`,
+    ...G.tiers.map((t) => `- ${t.name} (${t.alias}): for ${t.for.toLowerCase()}. BAM/BWF ID: ${t.id}. Scoring: ${t.scoring}. Prizes: ${t.prizes}.`),
+    `- ${G.tiersNote}`,
+    ...G.ids.map((x) => `- ${x.name}: ${x.what} Fits ${x.fits}.`),
+    `- ${G.idsNote}`,
+    ...G.grades.map((g) => `- BWF ${g.grade}: ${g.what}`),
+    `- BWF total prize pools (2027): ${G.prizes.map((p) => `${p.level} ${p.label}`).join(', ')}.`,
+    ...G.abc.body.map((b) => `- ${b}`),
+  ].join('\n');
+}
+
+module.exports = { G, pageOf, pathOf, body, jsonLd, knowledge, cta };

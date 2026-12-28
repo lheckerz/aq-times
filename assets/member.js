@@ -9,7 +9,7 @@ const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v 
 const state = {
   tab: 'today', seg: 'all', area: LS.get('aq.area', 'Johor Bahru'), seen: LS.get('aq.seen', {}), open: {},
   anns: [], stories: [], ticker: [], feed: [], settings: {}, wx: null, newFeedId: null, newStories: new Set(), tick: 0, loaded: false,
-  story: null, storyLoading: false, event: null, org: null, orgEvents: [],
+  story: null, storyLoading: false, event: null, org: null, orgEvents: [], guide: null,
 };
 
 // ---------- data ----------
@@ -176,6 +176,11 @@ function meView() {
     <label class="card field">Your area
       <select data-act="area">${Object.keys(AREAS).map((k) => `<option value="${k}" ${k === state.area ? 'selected' : ''}>${k === 'Johor' ? 'Elsewhere in Johor' : k === 'Malaysia' ? 'Elsewhere in Malaysia' : k}</option>`).join('')}</select>
       <span class="hint">Weather, local stories and announcements follow your area.</span></label>
+    <div class="g-join card"><div class="g-cta-k">AMPQUARTZ BADMINTON CLUB</div><div style="font:900 17px var(--display);margin-top:4px">Play with 4,000+ members in JB</div>
+      <p class="hint" style="margin:6px 0 10px">Social sessions at Austin Sports Hub, Rally 7 and Bubble Sports, for every level from Bakat Baru up.</p>
+      <a class="btn" href="https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy" target="_blank" rel="noopener" data-ev="join:me-group">Join our WhatsApp group</a>
+      ${/^https:\/\/(www\.)?whatsapp\.com\/channel\//.test(state.settings.whatsapp_channel || '') ? `<a class="btn ghost" style="margin-top:8px" href="${esc(state.settings.whatsapp_channel)}" target="_blank" rel="noopener" data-ev="join:me-channel">Follow our WhatsApp channel</a>` : ''}</div>
+    <button type="button" class="g-promo" data-act="guide:main"><span class="g-promo-k">BADMINTON GUIDE</span><b>How badminton works in Malaysia</b><span>BWF, BAM, JHBA, tournament levels and player IDs, explained simply ›</span></button>
     <div class="card"><div style="font:800 14px var(--sans)">Put The AQ Times on your home screen</div>
       <p class="hint" style="margin:6px 0 0">iPhone: tap Share, then “Add to Home Screen”. Android: tap the ⋮ menu, then “Install app”. It opens full screen like a normal app.</p></div>
     <a class="btn ghost" href="/admin">AQ Smash team? Sign in</a>
@@ -232,8 +237,31 @@ function storyHTML(s) {
   return h + '<button type="button" class="btn ghost sm" style="margin-top:16px" data-act="close-story">Back to The AQ Times</button><div style="height:calc(24px + var(--safe-b))"></div></div>';
 }
 
+const GUIDE_CACHE = {};
+function guideSheetHTML(slug) {
+  const body = GUIDE_CACHE[slug];
+  return `<header class="sheet-bar"><button type="button" class="back" data-act="close-story" aria-label="Back">‹ Back</button>
+    <span class="sheet-wm" aria-hidden="true"><i>THE</i><b>AQ</b><em>TIMES</em></span><span style="width:64px"></span></header><div class="sheet-body guide" id="sheetBody">${body || '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>'}<div style="height:calc(24px + var(--safe-b))"></div></div>`;
+}
+async function openGuide(slug, push = true) {
+  slug = slug === 'main' ? '' : (slug || '');
+  if (!/^[a-z0-9-]*$/.test(slug)) return;
+  const first = state.guide !== slug;
+  state.story = null; state.event = null; state.org = null; state.guide = slug;
+  if (push) history.pushState({ guide: slug || 'main' }, '', '#guide' + (slug ? '-' + slug : ''));
+  if (first) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'guide_view', guide_page: slug || 'main' }); } catch {} }
+  renderSheet();
+  if (first) { const b = $('#sheetBody'); if (b) b.scrollTop = 0; }
+  if (!GUIDE_CACHE[slug]) {
+    try { const r = await fetch('/api/seo?page=guide-frag&slug=' + encodeURIComponent(slug)); if (r.ok) GUIDE_CACHE[slug] = await r.text(); } catch {}
+    if (!GUIDE_CACHE[slug]) GUIDE_CACHE[slug] = `<p class="p">Couldn't load the guide. <a href="/guide${slug ? '/' + slug : ''}">Open it on the web</a>.</p>`;
+    if (state.guide === slug) renderSheet();
+  }
+}
+
 function renderSheet() {
   const el = $('#sheet');
+  if (state.guide != null) { const same = $('#sheetBody') && $('#sheetBody').dataset.id === 'g:' + state.guide; const top = same ? $('#sheetBody').scrollTop : 0; el.innerHTML = guideSheetHTML(state.guide); el.hidden = false; const b = $('#sheetBody'); b.dataset.id = 'g:' + state.guide; b.scrollTop = top; return; }
   if (state.org && ev.orgs[state.org]) {
     el.innerHTML = orgSheetHTML(ev.orgs[state.org], state.orgEvents || []); el.hidden = false; const b = $('#sheetBody'); if (b.dataset.id !== state.org) b.scrollTop = 0; b.dataset.id = state.org; return;
   }
@@ -258,7 +286,7 @@ async function openStory(id, push = true) {
     state.storyCache = data;
   }
   const first = state.story !== id;
-  state.story = id;
+  state.guide = null; state.story = id;
   if (push) history.pushState({ story: id }, '', '#story-' + id);
   if (first) { const st = findStory(id); try { (window.dataLayer = window.dataLayer || []).push({ event: 'story_view', story_id: id, story_title: st && st.title, story_sport: st && st.cat, story_source: st && st.source }); } catch {} }
   state.storyLoading = false;
@@ -277,12 +305,12 @@ async function openStory(id, push = true) {
   }
 }
 function closeStory() {
-  if (history.state && (history.state.story || history.state.event || history.state.org)) history.back();
-  else { state.story = null; state.event = null; state.org = null; history.replaceState(null, '', location.pathname + location.search); renderSheet(); }
+  if (history.state && (history.state.story || history.state.event || history.state.org || history.state.guide)) history.back();
+  else { state.story = null; state.event = null; state.org = null; state.guide = null; history.replaceState(null, '', location.pathname + location.search); renderSheet(); }
 }
 async function openOrg(id, push = true) {
   if (!ev.orgs[id]) return;
-  state.org = id; state.orgEvents = [];
+  state.guide = null; state.org = id; state.orgEvents = [];
   if (push) history.pushState({ org: id }, '', '#org-' + id);
   try { (window.dataLayer = window.dataLayer || []).push({ event: 'organiser_view', organiser_id: id, organiser_name: ev.orgs[id].name }); } catch {}
   renderSheet();
@@ -293,27 +321,32 @@ async function openEvent(id, push = true) {
   const e = await fetchEvent(id);
   if (!e) { if (!push) history.replaceState(null, '', location.pathname + location.search); return; }
   const first = state.event !== id;
-  state.story = null; state.org = null; state.event = id;
+  state.story = null; state.org = null; state.guide = null; state.event = id;
   if (push) history.pushState({ event: id }, '', '#event-' + id);
   if (first) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'event_view', event_id: id, event_title: e.title, event_sport: e.sport, event_country: e.country }); } catch {} }
   renderSheet();
   if (first) { const b = $('#sheetBody'); if (b) b.scrollTop = 0; const back = $('#sheet .back'); if (back) back.focus({ preventScroll: true }); }
 }
 window.addEventListener('popstate', () => {
-  const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash), me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash), mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash);
+  const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash), me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash), mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash), mg = /^#guide(?:-([a-z0-9-]+))?$/.exec(location.hash);
+  if (mg) { openGuide(mg[1] || '', false); return; }
+  state.guide = null;
   if (m) { state.event = null; state.org = null; openStory(m[1], false); } else if (mo) { state.event = null; openOrg(mo[1], false); } else if (me) { state.org = null; openEvent(me[1], false); } else { state.story = null; state.event = null; state.org = null; renderSheet(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (state.story || state.event || state.org)) closeStory(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (state.story || state.event || state.org || state.guide != null)) closeStory(); });
 
 // ---------- events ----------
 document.addEventListener('click', (e) => {
+  const tr = e.target.closest('[data-ev]');
+  if (tr) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'join_click', join_target: tr.dataset.ev }); } catch {} }
   const el = e.target.closest('[data-act]');
   if (!el || el.tagName === 'SELECT') return;
   const [act, val] = el.dataset.act.split(/:(.*)/s);
   if (act === 'story') { e.preventDefault(); state.event = null; openStory(val); return; }
   if (act === 'event') { e.preventDefault(); openEvent(val); return; }
   if (act === 'org') { e.preventDefault(); openOrg(val); return; }
-  if (act === 'ev-all') { state.story = null; state.event = null; state.org = null; state.tab = 'events'; if (history.state && (history.state.event || history.state.org)) history.back(); else renderSheet(); render(); $('#scroll').scrollTop = 0; return; }
+  if (act === 'guide') { e.preventDefault(); openGuide(val); return; }
+  if (act === 'ev-all') { e.preventDefault(); state.story = null; state.event = null; state.org = null; state.guide = null; state.tab = 'events'; if (history.state && (history.state.event || history.state.org || history.state.guide)) history.back(); else renderSheet(); render(); $('#scroll').scrollTop = 0; return; }
   if (act === 'close-story') { closeStory(); return; }
   if (act === 'share') { const st = state.story && findStory(state.story); if (st) doShare(st, val); return; }
   if (act === 'ev-share') { shareEvent(val); return; }
@@ -369,7 +402,7 @@ async function checkAdmin() {
   await Promise.all([loadAnns(), loadStories(), loadTicker(), loadFeed(), loadSettings(), loadEvents(), loadGeo()]);
   ev.settings = state.settings;
   state.loaded = true; render();
-  { const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash); if (m) openStory(m[1], false); const me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash); if (me) openEvent(me[1], false); const mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash); if (mo) openOrg(mo[1], false); }
+  { const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash); if (m) openStory(m[1], false); const me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash); if (me) openEvent(me[1], false); const mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash); if (mo) openOrg(mo[1], false); const mg = /^#guide(?:-([a-z0-9-]+))?$/.exec(location.hash); if (mg) openGuide(mg[1] || '', false); }
   loadWeather().then(render);
   subscribe();
   checkAdmin();

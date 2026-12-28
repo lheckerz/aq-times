@@ -7,6 +7,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const SITE = 'https://aqtimes.news';
+const GUIDE = require('./_lib/guide.js');
 const DB = 'https://phucvubabltiicbyynxj.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_xKWRbMXn5vKRTHiN0g8HkQ_SiP2bZjM'; // public read-only key (row level security applies)
 const TZ = 'Asia/Kuala_Lumpur';
@@ -112,7 +113,7 @@ function ctaHref(a) {
 }
 
 // ---------- page shell for the standalone pages ----------
-const NAV = [['/', 'Today'], ['/news/badminton', 'Badminton'], ['/news/pickleball', 'Pickleball'], ['/news/tennis', 'Tennis'], ['/tournaments', 'Tournaments'], ['/updates', 'AQ Smash'], ['/about', 'About']];
+const NAV = [['/', 'Today'], ['/news/badminton', 'Badminton'], ['/news/pickleball', 'Pickleball'], ['/news/tennis', 'Tennis'], ['/tournaments', 'Tournaments'], ['/guide', 'Guide'], ['/updates', 'AQ Smash'], ['/about', 'About']];
 const INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 // every page ends with a way into the community: search visitor -> AQ Smash member
 const joinBox = () => `<aside class="seo-join"><b>Play with the AQ Smash community</b><p>Join 4,000+ members of the AmpQuartz Badminton Club. Social sessions in Johor Bahru at ${esc(VENUES.join(', '))}. Growing into pickleball and tennis too.</p><a class="btn" href="${COMMUNITY}" rel="noopener">Join our WhatsApp community</a></aside>`;
@@ -177,7 +178,7 @@ ${(json || []).map(ld).join('\n')}
     <div class="pad">${body}${joinBox()}</div>
     <footer class="seo-foot">
       <p><b>The AQ Times</b> is the notice board and sports news page of the AQ Smash community in Johor Bahru, Malaysia. News updates automatically through the day; AQ Smash announcements are posted by the AQ Smash team.</p>
-      <p><a href="/">Open the app</a> · <a href="/updates">AQ Smash updates</a> · <a href="/news">All sports news</a> · <a href="/tournaments">Tournaments</a> · <a href="/about">About &amp; FAQ</a> · <a href="/feed.xml">RSS</a></p>
+      <p><a href="/">Open the app</a> · <a href="/updates">AQ Smash updates</a> · <a href="/news">All sports news</a> · <a href="/tournaments">Tournaments</a> · <a href="/guide">Badminton guide</a> · <a href="/about">About &amp; FAQ</a> · <a href="/feed.xml">RSS</a></p>
     </footer>
   </main>
 </div>
@@ -385,6 +386,14 @@ async function llmsFull() {
 
 ${facts}
 
+## How badminton works in Malaysia (${SITE}/guide)
+
+${GUIDE.knowledge()}
+
+Join the AmpQuartz Badminton Club: ${COMMUNITY}
+
+${GUIDE.G.faq.map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}
+
 ## Upcoming tournaments (updated daily)
 
 ${evText || 'None listed right now.'}
@@ -415,6 +424,7 @@ async function sitemap() {
     ...ups.map((a) => [updateUrl(a), new Date(a.updated_at || a.created_at).toISOString(), 'weekly', '0.7']),
     [SITE + '/about', '2026-11-23T00:00:00.000Z', 'monthly', '0.6'],
     [SITE + '/tournaments', evMod, 'daily', '0.9'],
+    ...GUIDE.G.pages.map((g) => [SITE + GUIDE.pathOf(g), GUIDE.G.updated + 'T00:00:00.000Z', 'monthly', g.slug ? '0.8' : '0.9']),
     ...hubs.map((h) => [SITE + h, evMod, 'daily', '0.8']),
     ...evs.map((e) => [SITE + evPath(e), iso(e.updated_at || e.created_at), 'daily', '0.8']),
     ...Object.values(orgs).filter((o) => orgIds.has(o.id)).map((o) => [SITE + orgPath(o), iso(o.updated_at || o.created_at), 'weekly', '0.6']),
@@ -466,6 +476,8 @@ async function llms() {
 - [Tournaments & Events](${SITE}/tournaments): upcoming badminton, pickleball and tennis tournaments in Johor, Malaysia, Singapore and beyond, with official registration links
 - [Tournaments in Johor](${SITE}/tournaments/johor) · [Badminton in Johor](${SITE}/tournaments/badminton-johor) · [Pickleball in Johor](${SITE}/tournaments/pickleball-johor) · [Malaysia](${SITE}/tournaments/malaysia) · [Singapore](${SITE}/tournaments/singapore)
 - [Tournaments as JSON](${SITE}/tournaments.json), [as a calendar](${SITE}/tournaments.ics), [as RSS](${SITE}/tournaments/feed.xml): every upcoming tournament with dates, venue, fees, categories, deadline, organiser and AQ Trust rating
+- [Badminton guide](${SITE}/guide): how badminton works in Malaysia: BWF, BAM, JHBA, the Bakat Baru / Amatur / Semi-Pro / Open tournament levels, BAM ID vs BWF ID, BWF grades and prize money, and how to join the AmpQuartz Badminton Club
+${GUIDE.G.pages.filter((g) => g.slug).map((g) => `  - [${g.h1}](${SITE}${GUIDE.pathOf(g)}): ${g.desc}`).join('\n')}
 - [AQ Smash updates](${SITE}/updates): official announcements from AQ Smash
 - [About and FAQ](${SITE}/about): what The AQ Times and AQ Smash are, how to join
 - [Full text for AI assistants](${SITE}/llms-full.txt): every recent summary, key points and FAQ in one file
@@ -530,7 +542,7 @@ function sponsorHtml(settings = {}, what = '') {
   return `<aside class="sponsor"><div class="sp-k">FOR BRANDS &amp; BUSINESSES</div><h2 style="margin:6px 0;font:900 18px/1.2 var(--display);color:#fff">${what ? 'Put your brand on this tournament' : "Sponsor Johor's athletes, clubs &amp; tournaments"}</h2><p>AQ Smash connects sponsors with 4,000+ AmpQuartz Badminton Club members, Johor state players (with JHBA and PROTECH), community tournaments and AQ KOL creators. Talk to ${esc(who)} on WhatsApp.</p><div class="sp-b">${what ? `<a class="btn sm" href="${esc(msg(what))}" rel="noopener">Sponsor this tournament</a>` : ''}<a class="btn sm" href="${esc(msg('an athlete'))}" rel="noopener">Sponsor an athlete</a><a class="btn sm" href="${esc(msg('a club or community'))}" rel="noopener">Sponsor a club</a>${what ? '' : `<a class="btn sm" href="${esc(msg('a tournament'))}" rel="noopener">Sponsor a tournament</a>`}</div></aside>`;
 }
 const listYoursHtml = () => `<aside class="list-yours"><b>Organising a tournament?</b><span>List it free on The AQ Times and reach players across Johor and Malaysia.</span><a class="btn ghost sm" rel="noopener" href="${esc(waLink('Hi AQ Smash, please list our tournament on The AQ Times.\n\nName:\nSport:\nDate:\nVenue / city:\nRegistration link:\nContact:'))}">Send us the details</a></aside>`;
-async function settingsMap() { try { const r = await db('settings?select=key,value&key=in.(sponsor_whatsapp,sponsor_contact_name)'); return Object.fromEntries(r.map((x) => [x.key, x.value])); } catch { return {}; } }
+async function settingsMap() { try { const r = await db('settings?select=key,value&key=in.(sponsor_whatsapp,sponsor_contact_name,whatsapp_channel)'); return Object.fromEntries(r.map((x) => [x.key, x.value])); } catch { return {}; } }
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const evItem = (e, orgs = {}) => {
   const o = orgs[e.organizer_id];
@@ -589,7 +601,7 @@ function hubLinks(list) {
     ...states.filter((s) => s !== 'Johor').map((s) => [`/tournaments/${slugify(s)}`, s]), ...cities.map((c) => [`/tournaments/${slugify(c)}`, c])];
   return links;
 }
-const hubNav = (list, current = '') => `<nav class="hub-links" aria-label="Browse tournaments">${hubLinks(list).map(([h, l]) => `<a href="${h}"${h === current ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
+const hubNav = (list, current = '') => `<nav class="hub-links" aria-label="Browse tournaments">${hubLinks(list).map(([h, l]) => `<a href="${h}"${h === current ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav><p class="hint g-hint">New to tournaments? <a href="/guide/badminton-tournament-levels-malaysia">What Bakat Baru, Amatur, Semi-Pro and Open mean</a> · <a href="/guide/bam-id-vs-bwf-id">BAM ID vs BWF ID</a></p>`;
 function feeRange(list) {
   const n = list.map(minFee).filter(Boolean).filter((f) => f.currency === 'MYR').map((f) => f.price);
   return n.length ? `RM${Math.min(...n)}` + (Math.max(...n) > Math.min(...n) ? ` to RM${Math.max(...n)}` : '') : '';
@@ -746,6 +758,15 @@ async function llmsEvents() {
   return list.map((e) => { const o = orgs[e.organizer_id]; return `### ${e.title}\n\nURL: ${SITE + evPath(e)}\nSport: ${EV_SPORT[e.sport] || 'Badminton'}\nDates: ${evRange(e)}${e.start_time ? ', from ' + e.start_time : ''}\nWhere: ${evPlace(e)}${e.fee ? `\nEntry fee: ${e.fee}` : ''}${e.reg_deadline ? `\nRegister by: ${evDate(e.reg_deadline)}` : ''}${Array.isArray(e.divisions) && e.divisions.length ? `\nCategories: ${e.divisions.map((d) => d.name + (d.fee ? ` (${d.fee})` : '')).join('; ')}` : e.categories ? `\nCategories: ${e.categories}` : ''}${e.prize ? `\nPrize: ${e.prize}` : ''}${o ? `\nOrganiser: ${o.name}, ${trustText(o)}` : e.organizer ? `\nOrganiser: ${e.organizer}` : ''}${okUrl(e.reg_url) ? `\nOfficial registration: ${e.reg_url}` : ''}${e.description ? `\n\n${e.description}` : ''}`; }).join('\n\n');
 }
 
+// ---------- badminton guide ----------
+async function guidePage(slug) {
+  const p = GUIDE.pageOf(slug || '');
+  if (!p) return null;
+  const st = await settingsMap();
+  const path = GUIDE.pathOf(p);
+  return page({ title: p.title + ' | The AQ Times', desc: p.desc, path, type: 'article', published: '2026-12-29T00:00:00+08:00', modified: GUIDE.G.updated + 'T00:00:00+08:00', section: 'Badminton guide', json: GUIDE.jsonLd(slug || '', SITE, ORG), body: `<div class="guide">${GUIDE.body(slug || '', st)}</div>` });
+}
+
 // ---------- router ----------
 module.exports = async (req, res) => {
   const u = new URL(req.url, SITE);
@@ -766,6 +787,8 @@ module.exports = async (req, res) => {
       case 'about': return send(200, 'text/html; charset=utf-8', await about());
       case 'llms-full': return send(200, 'text/plain; charset=utf-8', await llmsFull());
       case 'update': { const h = await updateOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Update not found | The AQ Times', desc: 'This update is no longer available.', path: '/updates', body: '<h1 class="seo-h1">This update is no longer available</h1><p class="p"><a href="/updates">See all AQ Smash updates</a></p>', robots: 'noindex' })); }
+      case 'guide-frag': { const st = await settingsMap(); const h = GUIDE.body(qp.slug || '', st, true); return h ? send(200, 'text/html; charset=utf-8', h, 'public, max-age=300, s-maxage=600, stale-while-revalidate=86400') : send(404, 'text/plain; charset=utf-8', 'Not found'); }
+      case 'guide': { const h = await guidePage(qp.slug || ''); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Guide page not found | The AQ Times', desc: 'This guide page does not exist.', path: '/guide', body: '<h1 class="seo-h1">Guide page not found</h1><p class="p"><a href="/guide">How badminton works in Malaysia</a></p>', robots: 'noindex' })); }
       case 'tournaments': return send(200, 'text/html; charset=utf-8', await tournaments());
       case 'event': { const h = await eventOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Page not found | The AQ Times', desc: 'This event or page is not listed.', path: '/tournaments', body: '<h1 class="seo-h1">This event is no longer listed</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }
       case 'organiser': { const h = await organiserPage(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Organiser not found | The AQ Times', desc: 'This organiser is no longer listed.', path: '/tournaments', body: '<h1 class="seo-h1">Organiser not found</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }
