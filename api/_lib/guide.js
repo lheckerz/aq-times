@@ -5,7 +5,7 @@ const G = require('../../assets/guide.json');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COMMUNITY = 'https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy';
 const WA = '60185959588';
-const PDF = '/aq-times-badminton-guide.pdf?v=5f9fda34';
+const PDF = '/aq-times-badminton-guide.pdf';
 
 const pageOf = (slug) => G.pages.find((p) => p.slug === (slug || ''));
 const pathOf = (p) => (p.slug ? `/guide/${p.slug}` : '/guide');
@@ -24,7 +24,7 @@ function cta(settings = {}, big = false) {
 const SECTIONS = {
   layers: () => `<section class="g-sec"><h2 class="g-h2">One sport, four layers of authority</h2>
     <p class="g-p">Every tournament in Malaysia follows the same Laws of Badminton, written at the top by the BWF, while a different body runs each layer below it.</p>
-    <ol class="g-layers">${G.layers.map((l) => `<li class="g-layer t-${l.tone}"><b>${l.n}. ${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>` : esc(l.name)}</b><span>${esc(l.role)}</span></li>`).join('')}</ol>
+    <ol class="g-layers">${G.layers.map((l) => `<li class="g-layer t-${l.tone}"><b>${l.n}. ${esc(l.name)}</b><span>${esc(l.role)}</span></li>`).join('')}</ol>
     <p class="g-note">${esc(G.layersNote)}</p></section>`,
   tiers: () => `<section class="g-sec"><h2 class="g-h2">The four Malaysian tournament levels</h2>
     <p class="g-p">Local organisers split players into four categories so matches stay fair. The main gate is whether a player holds a <b>BAM ID</b> or <b>BWF ID</b>, proof they have competed in official state, national or international events.</p>
@@ -106,11 +106,7 @@ function knowledge() {
 // standalone printable document (used to build the downloadable PDF)
 function printDoc(css = '') {
   const upd = new Date(G.updated + 'T00:00:00+08:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
-  const S = 'https://aqtimes.news';
-  const TOC = [['layers', 'Who runs badminton: BWF, BAM, JHBA, clubs', '/guide/who-runs-badminton-malaysia'], ['finder', 'Which category am I?', '/guide/badminton-tournament-levels-malaysia'], ['pairs', 'Singles or doubles: who the rules apply to', '/guide/badminton-tournament-levels-malaysia'], ['cheat', 'Cheat sheet: who can enter which category', '/guide/badminton-tournament-levels-malaysia'], ['tiers', 'The four tournament levels in detail', '/guide/badminton-tournament-levels-malaysia'], ['ids', 'BAM ID vs BWF ID', '/guide/bam-id-vs-bwf-id'], ['grades', 'BWF tournament grades', '/guide/bwf-tournament-grades-prize-money'], ['prizes', 'BWF prize money (2027)', '/guide/bwf-tournament-grades-prize-money'], ['abc', 'Where the AmpQuartz Badminton Club fits', '/guide/ampquartz-badminton-club']];
-  const sec = TOC.map(([k, , path]) => { let h = SECTIONS[k](); return `<div id="sec-${k}">${h.replace(/<\/section>$/, `<p class="p-online"><a href="${S + path}">Read this online at ${(S + path).replace('https://', '')} ›</a>${k === 'tiers' || k === 'cheat' ? ` · <a href="${S}/tournaments/badminton-johor">Find a tournament near Johor ›</a>` : ''}</p></section>`)}</div>`; }).join('');
-  const toc = `<nav class="p-toc"><b>Inside this guide</b><ol>${TOC.map(([k, t]) => `<li><a href="#sec-${k}">${esc(t)}</a></li>`).join('')}<li><a href="#sec-faq">Questions players ask</a></li><li><a href="#sec-links">Useful links</a></li></ol></nav>`;
-  const links = `<section class="g-sec" id="sec-links"><h2 class="g-h2">Useful links</h2><table class="p-links">${G.links.map(([t, u]) => `<tr><td>${esc(t)}</td><td><a href="${esc(u)}">${esc(u.replace(/^https:\/\//, ''))}</a></td></tr>`).join('')}</table></section>`;
+  const sec = ['layers', 'finder', 'pairs', 'cheat', 'tiers', 'ids', 'grades', 'prizes', 'abc'].map((k) => k === 'finder' ? SECTIONS[k]().replace('<section class="g-sec">', '<section class="g-sec p-brk">') : SECTIONS[k]()).join('');
   return `<!doctype html><html lang="en-MY"><head><meta charset="utf-8"><title>${esc(G.title)} | The AQ Times</title>
 <style>${css}
 :root{--display:'Archivo','Archivo Black',system-ui,sans-serif}
@@ -124,7 +120,7 @@ body{font-family:var(--sans);color:var(--navy);-webkit-print-color-adjust:exact;
 h1.p-h1{font:900 30px/1.1 var(--display);margin:16px 0 8px}
 .p-lede{font:500 13.5px/1.55 var(--sans);color:var(--body);margin:0 0 6px}
 .g-h2{break-after:avoid}
-.g-tier,.g-layer,.g-id,.g-grade,.g-cta,.g-stairs,.g-bars,.p-qa,.g-tablewrap,.g-exi,.g-rules li,.g-find li,.g-mx,.g-ex{break-inside:avoid}
+.g-tier,.g-layer,.g-id,.g-grade,.g-cta,.g-stairs,.g-bars,.p-qa,.g-tablewrap,.g-exi,.g-rules li,.g-find li,.g-mx-r,.g-mx-g{break-inside:avoid}
 .g-table{min-width:0;width:100%}
 .ev-table{border-collapse:collapse;width:100%;font:400 11.5px/1.4 var(--sans)}
 .ev-table th,.ev-table td{border:1px solid var(--line);padding:6px 7px;text-align:left;vertical-align:top}
@@ -134,29 +130,14 @@ h1.p-h1{font:900 30px/1.1 var(--display);margin:16px 0 8px}
 .p-src a{color:var(--blue)}
 .g-cta .btn{text-decoration:none}
 .p-brk{break-before:page}
-#sec-cheat section,#sec-finder section,#sec-ids section{break-inside:avoid}
-.p-toc{margin:12px 0 4px;border:1.5px solid var(--navy);padding:10px 14px}
-.p-toc b{font:900 13px var(--display)}
-.p-toc ol{margin:6px 0 0;padding-left:20px;columns:2;column-gap:24px}
-.p-toc li{font:600 11.5px/1.7 var(--sans)}
-.p-toc a{color:var(--blue);text-decoration:none}
-.p-online{break-before:avoid;font:700 11px var(--sans);margin:10px 0 0}.p-online a{color:var(--blue)}
-.p-url{font:600 10.5px/1.5 var(--sans);color:#D3DCE7!important;margin:10px 0 0!important}.p-url a{color:var(--lightgreen)}
-.g-layer b a{color:inherit;text-decoration:underline;text-underline-offset:2px}
-.p-links{width:100%;border-collapse:collapse}
-.p-links td{border-bottom:1px solid var(--line);padding:6px 4px;font:600 11.5px/1.4 var(--sans);vertical-align:top}
-.p-links td:last-child{font-weight:700}.p-links a{color:var(--blue)}
-.p-links tr{break-inside:avoid}
 </style></head><body><div class="doc">
 <div class="p-mast"><div class="p-wm"><i>THE</i><b>AQ</b> <em>TIMES</em></div><div class="p-meta">BADMINTON GUIDE<br>aqtimes.news/guide · Updated ${esc(upd)}</div></div>
 <h1 class="p-h1">How badminton works in Malaysia</h1>
 <p class="p-lede">${esc(G.lede)}</p>
-${toc}
-${cta({}, true).replace('</aside>', '<p class="p-url">WhatsApp group: <a href="https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy">chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy</a> · ABC League: <a href="https://abcleague.app">abcleague.app</a> · Ask us: <a href="https://wa.me/60185959588">+60 18-595 9588</a></p></aside>')}
+${cta({}, true)}
 ${sec}
-<section class="g-sec" id="sec-faq"><h2 class="g-h2">Questions players ask</h2>${G.faq.map(([q, a]) => `<div class="p-qa"><b>${esc(q)}</b><span>${esc(a)}</span></div>`).join('')}</section>
-${links}
-${cta({}, true).replace('</aside>', '<p class="p-url">WhatsApp group: <a href="https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy">chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy</a> · ABC League: <a href="https://abcleague.app">abcleague.app</a> · Ask us: <a href="https://wa.me/60185959588">+60 18-595 9588</a></p></aside>')}
+<section class="g-sec p-brk"><h2 class="g-h2">Questions players ask</h2>${G.faq.map(([q, a]) => `<div class="p-qa"><b>${esc(q)}</b><span>${esc(a)}</span></div>`).join('')}</section>
+${cta({}, true)}
 <p class="p-src">Read it online, always up to date: <a href="https://aqtimes.news/guide">aqtimes.news/guide</a>. Sources: ${G.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}. Category rules vary by organiser: always check the tournament's own terms. Published by The AQ Times for the AQ Smash community, Johor Bahru, Malaysia.</p>
 </div></body></html>`;
 }

@@ -8,29 +8,25 @@
       "n": 1,
       "name": "BWF (Badminton World Federation)",
       "role": "The world governing body. Writes the Laws of Badminton, runs the world rankings, the Olympic badminton event, the World Championships and the BWF World Tour (Super 100 to Super 1000).",
-      "tone": "navy",
-      "url": "https://bwfbadminton.com"
+      "tone": "navy"
     },
     {
       "n": 2,
       "name": "BAM (Badminton Association of Malaysia)",
       "role": "Malaysia's national governing body. Runs the national team and Akademi Badminton Malaysia (ABM), issues official BAM IDs, and enters Malaysian players into BWF tournaments.",
-      "tone": "green",
-      "url": "https://bam.org.my"
+      "tone": "green"
     },
     {
       "n": 3,
       "name": "State associations (in Johor: JHBA)",
       "role": "Run state-level events such as State Closed championships, SUKMA and junior squads, and the state talent pathway.",
-      "tone": "mint",
-      "url": "https://jhba.com.my"
+      "tone": "mint"
     },
     {
       "n": 4,
       "name": "Community clubs and leagues (e.g. AmpQuartz Badminton Club)",
       "role": "Where most people play: social sessions, club leagues and weekend cups in the Bakat Baru, Amatur, Semi-Pro and Open categories.",
-      "tone": "gold",
-      "url": "https://aqtimes.news/guide/ampquartz-badminton-club"
+      "tone": "gold"
     }
   ],
   "layersNote": "Even independent professionals who train outside ABM submit their international BWF tournament entries through BAM.",
@@ -565,63 +561,5 @@
       }
     ]
   },
-  "finderNote": "Playing doubles? Do the check for both of you. Your pair plays at the higher of your two answers. The exception is Amatur, which allows one BAM ID holder if the partner has no ID.",
-  "links": [
-    [
-      "The AQ Times badminton guide (always up to date)",
-      "https://aqtimes.news/guide"
-    ],
-    [
-      "Which category am I? Levels explained",
-      "https://aqtimes.news/guide/badminton-tournament-levels-malaysia"
-    ],
-    [
-      "BAM ID vs BWF ID",
-      "https://aqtimes.news/guide/bam-id-vs-bwf-id"
-    ],
-    [
-      "BWF grades and prize money",
-      "https://aqtimes.news/guide/bwf-tournament-grades-prize-money"
-    ],
-    [
-      "Badminton tournaments in Johor",
-      "https://aqtimes.news/tournaments/badminton-johor"
-    ],
-    [
-      "All tournaments in Malaysia",
-      "https://aqtimes.news/tournaments/malaysia"
-    ],
-    [
-      "Join the AmpQuartz Badminton Club (WhatsApp group)",
-      "https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy"
-    ],
-    [
-      "ABC League app",
-      "https://abcleague.app"
-    ],
-    [
-      "Ask AQ Smash on WhatsApp (+60 18-595 9588)",
-      "https://wa.me/60185959588"
-    ],
-    [
-      "AQ Smash",
-      "https://aqsmash.com"
-    ],
-    [
-      "Badminton World Federation (BWF)",
-      "https://bwfbadminton.com"
-    ],
-    [
-      "Badminton Association of Malaysia (BAM)",
-      "https://bam.org.my"
-    ],
-    [
-      "BAM tournaments and rankings",
-      "https://bam.tournamentsoftware.com"
-    ],
-    [
-      "Johor Badminton Association (JHBA)",
-      "https://jhba.com.my"
-    ]
-  ]
+  "finderNote": "Playing doubles? Do the check for both of you. Your pair plays at the higher of your two answers. The exception is Amatur, which allows one BAM ID holder if the partner has no ID."
 }
