@@ -108,7 +108,7 @@ const updates = async (limit = 50) => db(`announcements?select=id,tag,title,body
 function ctaHref(a) {
   const t = String(a.cta_target || '').trim();
   if (a.cta_action === 'whatsapp') { const d = t.replace(/[^\d]/g, ''); return d ? `https://wa.me/${d}?text=${encodeURIComponent(`Hi AQ Smash! I saw "${a.title}" on The AQ Times.`)}` : ''; }
-  if ((a.cta_action === 'link' || a.cta_action === 'form') && t) return /^https?:\/\//i.test(t) ? t : 'https://' + t;
+  if ((a.cta_action === 'link' || a.cta_action === 'form' || a.cta_action === 'telegram') && t) return /^https?:\/\//i.test(t) ? t : 'https://' + t;
   return '';
 }
 

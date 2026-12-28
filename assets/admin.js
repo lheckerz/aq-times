@@ -240,8 +240,8 @@ function postView() {
   const d = S.draft;
   const showImg = d.img_src !== 'cover' && d.img_url;
   const linkish = d.cta_action === 'link' || d.cta_action === 'form';
-  const targetLabel = { whatsapp: 'WhatsApp number', link: 'Link', form: 'Form link', app: 'App page (Updates or News)', none: '' }[d.cta_action];
-  const targetHint = { whatsapp: '+60 1X-XXX XXXX', link: 'https://…', form: 'https://forms…', app: 'News', none: '' }[d.cta_action];
+  const targetLabel = { telegram: 'Telegram link', whatsapp: 'WhatsApp number', link: 'Link', form: 'Form link', app: 'App page (Updates or News)', none: '' }[d.cta_action];
+  const targetHint = { telegram: 'https://t.me/…', whatsapp: '+60 1X-XXX XXXX', link: 'https://…', form: 'https://forms…', app: 'News', none: '' }[d.cta_action];
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h1 class="h1" style="font-size:24px">${S.editingId ? 'Edit announcement' : 'New announcement'}</h1>
     ${S.editingId ? '<button type="button" class="btn ghost sm" style="width:auto" data-act="cancel-edit">Cancel edit</button>' : ''}</div>
   <div><div class="cap" style="font:800 10px var(--display);letter-spacing:.12em;color:var(--muted);margin-bottom:6px">${d.featured ? 'PREVIEW · FEATURED CARD' : 'PREVIEW · IN THE BOARD LIST'}</div>
@@ -257,7 +257,7 @@ function postView() {
       <label class="field">Show to${sel('show_to', d.show_to, SHOW)}</label></div>
     <label class="field">Place label<input data-bind="place" value="${esc(d.place)}" placeholder="e.g. Mount Austin, JB"></label></div>
   <div class="box2"><div class="cap">BUTTON (CALL TO ACTION)</div>
-    <label class="field">When tapped${sel('cta_action', d.cta_action, [['whatsapp', 'Open WhatsApp chat'], ['link', 'Open a link'], ['form', 'Open a sign-up form'], ['app', 'Go to a page in the app'], ['none', 'No button']])}</label>
+    <label class="field">When tapped${sel('cta_action', d.cta_action, [['whatsapp', 'Open WhatsApp chat'], ['telegram', 'Open Telegram'], ['link', 'Open a link'], ['form', 'Open a sign-up form'], ['app', 'Go to a page in the app'], ['none', 'No button']])}</label>
     ${d.cta_action !== 'none' ? `<label class="field">Button text<input data-bind="cta_label" value="${esc(d.cta_label)}" placeholder="e.g. Register now"></label>
     <label class="field">${targetLabel}<input data-bind="cta_target" value="${esc(d.cta_target)}" placeholder="${targetHint}" ${d.cta_action === 'whatsapp' ? 'inputmode="tel"' : 'inputmode="url"'}></label>` : ''}</div>
   <div class="box2"><div class="cap">IMAGE</div>
@@ -335,14 +335,18 @@ function newsView() {
 }
 
 function moreView() {
-  return `<section class="box2"><h2 class="h2">Breaking ticker</h2><p class="hint" style="margin:-8px 0 0">Rotates in the band at the bottom of the app.</p>
-    ${S.ticker.map((t, i) => `<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px"><span style="font:900 13px var(--display);color:var(--blue)">${i + 1}</span><span style="flex:1;font:600 13.5px/1.35 var(--sans)">${esc(t.text)}</span><button type="button" class="btn ghost sm" style="width:44px" data-act="tick-del:${t.id}" aria-label="Remove headline">×</button></div>`).join('') || '<div class="empty">No headlines yet.</div>'}
+  return `<section class="box2"><h2 class="h2">Breaking ticker</h2><p class="hint" style="margin:-8px 0 0">Rotates in the band at the bottom of the app. Tap a headline to edit it; it saves when you leave the box.</p>
+    ${S.ticker.map((t, i) => `<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px"><span style="font:900 13px var(--display);color:var(--blue)">${i + 1}</span><input class="inl" data-edit-tick="${t.id}" maxlength="140" value="${esc(t.text)}" aria-label="Edit headline ${i + 1}"><button type="button" class="btn ghost sm" style="width:44px" data-act="tick-del:${t.id}" aria-label="Remove headline">×</button></div>`).join('') || '<div class="empty">No headlines yet.</div>'}
     <label class="field"><span class="sr">New headline</span><input id="tickIn" maxlength="140" placeholder="Add a breaking headline"></label>
     <button type="button" class="btn blue" data-act="tick-add">Add to ticker</button></section>
-  <section class="box2"><h2 class="h2">Live feed</h2><p class="hint" style="margin:-8px 0 0">Quick one-liners. They pop in with a NEW badge.</p>
+  <section class="box2"><h2 class="h2">Live feed</h2><p class="hint" style="margin:-8px 0 0">Quick one-liners. They pop in with a NEW badge. Tap one to edit it.</p>
     <label class="field"><span class="sr">Feed update</span><input id="feedIn" maxlength="200" placeholder="e.g. Doors open at 10am tomorrow"></label>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="field"><span class="sr">Section</span><select id="feedCat">${Object.entries(CATS).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join('')}</select></label><button type="button" class="btn" data-act="feed-add">Push live</button></div>
-    ${S.feed.slice(0, 6).map((f) => `<div style="display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px"><span style="flex:0 0 46px;font:700 11px var(--sans);color:var(--muted)">${feedWhen(f.created_at)}</span><span style="flex:1;font:600 13px/1.35 var(--sans)">${esc(f.text)}</span><button type="button" class="btn ghost sm" style="width:44px" data-act="feed-del:${f.id}" aria-label="Delete">×</button></div>`).join('')}</section>
+    ${S.feed.slice(0, 6).map((f) => `<div style="display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px"><span style="flex:0 0 46px;font:700 11px var(--sans);color:var(--muted)">${feedWhen(f.created_at)}</span><input class="inl" data-edit-feed="${f.id}" maxlength="200" value="${esc(f.text)}" aria-label="Edit feed item"><button type="button" class="btn ghost sm" style="width:44px" data-act="feed-del:${f.id}" aria-label="Delete">×</button></div>`).join('')}</section>
+  <section class="box2"><h2 class="h2">Community links</h2><p class="hint" style="margin:-8px 0 0">Used by buttons across the app and the badminton guide.</p>
+    <label class="field">Telegram updates channel<input id="setTg" inputmode="url" placeholder="https://t.me/…" value="${esc(S.settings.telegram_updates || '')}"></label>
+    <label class="field">WhatsApp channel (optional)<input id="setWaCh" inputmode="url" placeholder="https://whatsapp.com/channel/…" value="${esc(S.settings.whatsapp_channel || '')}"></label>
+    <button type="button" class="btn" data-act="links-save">Save links</button></section>
   <section class="box2"><h2 class="h2">Front page corner</h2>
     <label class="field">Quote<textarea id="setQuote" rows="2" maxlength="160">${esc(S.settings.quote || '')}</textarea></label>
     <label class="field">Quote by<input id="setQuoteBy" maxlength="40" value="${esc(S.settings.quote_by || '')}"></label>
@@ -474,7 +478,13 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const el = e.target;
-  if (el.matches('[data-bind]') && el.tagName === 'SELECT') { setPath(el.dataset.bind, el.value); render(); }
+  if (el.matches('[data-bind]') && el.tagName === 'SELECT') {
+    setPath(el.dataset.bind, el.value);
+    if (el.dataset.bind === 'cta_action' && el.value === 'telegram' && !/t\.me\//.test(S.draft.cta_target || '')) { S.draft.cta_target = S.settings.telegram_updates || ''; if (!S.draft.cta_label || /whatsapp/i.test(S.draft.cta_label)) S.draft.cta_label = 'Get updates on Telegram'; }
+    render();
+  }
+  if (el.matches('[data-edit-tick]')) { const v = el.value.trim(); if (v) sb.from('ticker').update({ text: v }).eq('id', el.dataset.editTick).then(({ error }) => { if (!fail(error)) { refresh(); toast('Headline updated ✓'); } }); }
+  if (el.matches('[data-edit-feed]')) { const v = el.value.trim(); if (v) sb.from('feed').update({ text: v }).eq('id', el.dataset.editFeed).then(({ error }) => { if (!fail(error)) { refresh(); toast('Feed item updated ✓'); } }); }
   if (el.matches('[data-act="file"]')) uploadFile(el.files && el.files[0]);
 });
 // ---------- email code sign-in ----------
@@ -594,6 +604,12 @@ document.addEventListener('click', async (e) => {
     case 'tick-del': { const { error } = await sb.from('ticker').delete().eq('id', id); if (!fail(error)) { await refresh(); toast('Headline removed'); } break; }
     case 'feed-add': { const v = $('#feedIn').value.trim(); if (!v) return toast('Type an update first'); const { error } = await sb.from('feed').insert({ text: v, cat: $('#feedCat').value }); if (!fail(error)) { await refresh(); toast('Pushed to the live feed ✓'); } break; }
     case 'feed-del': { const { error } = await sb.from('feed').delete().eq('id', id); if (!fail(error)) { await refresh(); toast('Removed'); } break; }
+    case 'links-save': {
+      const tg = $('#setTg').value.trim(), ch = $('#setWaCh').value.trim();
+      if (tg && !/^https:\/\/t\.me\//.test(tg)) return toast('Telegram link should start with https://t.me/');
+      if (ch && !/^https:\/\/(www\.)?whatsapp\.com\/channel\//.test(ch)) return toast('WhatsApp channel link should start with https://whatsapp.com/channel/');
+      const { error } = await sb.from('settings').upsert([{ key: 'telegram_updates', value: tg }, { key: 'whatsapp_channel', value: ch }]); if (!fail(error)) { await refresh(); toast('Links saved ✓'); } break;
+    }
     case 'settings-save': {
       const rows = [{ key: 'quote', value: $('#setQuote').value.trim() }, { key: 'quote_by', value: $('#setQuoteBy').value.trim() }, { key: 'one_thing', value: $('#setOne').value.trim() }];
       const { error } = await sb.from('settings').upsert(rows); if (!fail(error)) { await refresh(); toast('Saved ✓'); } break;

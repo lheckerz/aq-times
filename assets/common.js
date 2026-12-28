@@ -84,6 +84,11 @@ export function ctaHref(a) {
     const msg = encodeURIComponent(`Hi AQ Smash! I saw "${a.title}" on The AQ Times.`);
     return `https://wa.me/${digits}?text=${msg}`;
   }
+  if (a.cta_action === 'telegram') {
+    if (!target) return '';
+    if (/^@?[A-Za-z0-9_]{4,}$/.test(target)) return 'https://t.me/' + target.replace(/^@/, '');
+    return /^https?:\/\//i.test(target) ? target : 'https://' + target.replace(/^\/+/, '');
+  }
   if (a.cta_action === 'link' || a.cta_action === 'form') {
     if (!target) return '';
     return /^https?:\/\//i.test(target) ? target : 'https://' + target;
