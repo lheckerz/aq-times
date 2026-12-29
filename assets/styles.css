@@ -645,3 +645,13 @@ a.h{color:inherit;text-decoration:none;display:block}
 .g-trial-bar>div{display:flex;flex-direction:column;justify-content:center;min-width:88px;padding:8px;border:1.5px solid var(--navy)}
 .g-trial-bar b{font:900 18px var(--display)}.g-trial-bar span{font:700 10.5px/1.25 var(--sans)}
 .g-trial-bar .s1{background:var(--mint);color:var(--mint-ink)}.g-trial-bar .s2{background:var(--lightgreen);color:var(--navy)}.g-trial-bar .s3{background:var(--navy);color:#fff}
+/* which tournaments earn points */
+.g-earn{border:1.5px solid var(--navy)}
+.g-earn-g{background:var(--navy);color:#fff;font:800 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px}
+.g-earn-r{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;padding:9px 10px;border-top:1px solid var(--line)}
+.g-earn-g+.g-earn-r{border-top:0}
+.g-earn-c{font:800 10.5px var(--sans);padding:4px 6px;text-align:center}
+.g-earn-c.y{background:var(--green);color:var(--navy)}.g-earn-c.n{background:var(--paper);color:#8A2A1F;border:1px solid #E7C3BD}
+.g-earn-r b{display:block;font:800 13px/1.3 var(--sans);color:var(--navy)}
+.g-earn-r div span{display:block;font:400 12px/1.4 var(--sans);color:var(--body);margin-top:2px}
+.g-earn-r em{font:900 13px/1.2 var(--display);font-style:normal;color:var(--green-ink);text-align:right;max-width:96px}

@@ -295,6 +295,10 @@
     [
       "Can players outside the national team play international tournaments?",
       "Yes. Independent players can enter BWF tournaments, but the entry still goes through BAM, and they usually pay their own way. Their BWF world ranking then decides which draws they get into."
+    ],
+    [
+      "Do SUKMA, MSSM or the Johor Closed give ranking points?",
+      "SUKMA (1,500 to the winner), the National U21 (1,500) and U18 (1,000) events, the National Championships (3,500) and MSSM Under 18 (750) all give BAM national ranking points. District (MSSD) and state (MSSN) school events, state closed championships like the Johor Closed and open cups don't give BAM points, but state results are how JHBA picks its squad and SUKMA team."
     ]
   ],
   "sources": [
@@ -343,6 +347,7 @@
         "circuits",
         "pathway",
         "selection",
+        "earn",
         "trials",
         "steps",
         "points",
@@ -352,6 +357,7 @@
         "aqid"
       ],
       "faq": [
+        25,
         21,
         22,
         23,
@@ -436,6 +442,7 @@
         "layers",
         "pathway",
         "selection",
+        "earn",
         "abc",
         "ids"
       ],
@@ -444,7 +451,8 @@
         4,
         12,
         21,
-        23
+        23,
+        25
       ]
     },
     {
@@ -1086,6 +1094,121 @@
         "The top two players must be offered a place. Coaches can add more in ranking order, and the list is approved by BAM's committees."
       ],
       "source": "https://bam.org.my/sites/default/files/download-pdf/Player%20Intake%20SOP.pdf"
+    },
+    "earn": {
+      "groups": [
+        [
+          "Club & community",
+          [
+            [
+              "ABC League",
+              "yes",
+              "ABC League community ranking (with an AQ ID)",
+              "Community points"
+            ],
+            [
+              "Open weekend cups (Bakat Baru to Open)",
+              "no",
+              "None: prizes only",
+              ""
+            ]
+          ]
+        ],
+        [
+          "Schools",
+          [
+            [
+              "MSSD (district schools)",
+              "no",
+              "Not in BAM's points table",
+              ""
+            ],
+            [
+              "MSSN (state schools)",
+              "no",
+              "Not in BAM's points table",
+              ""
+            ],
+            [
+              "MSSM (national schools), Under 18",
+              "yes",
+              "BAM national ranking (U18)",
+              "750"
+            ],
+            [
+              "MSSM Under 12 and Under 15",
+              "no",
+              "Not in BAM's points table",
+              ""
+            ]
+          ]
+        ],
+        [
+          "State",
+          [
+            [
+              "State closed (e.g. the AmpQuartz Johor Closed)",
+              "no",
+              "No BAM points, but results count for JHBA state squad selection",
+              ""
+            ],
+            [
+              "State squad selection tournaments",
+              "no",
+              "No BAM points: used to pick the state squad and SUKMA team",
+              ""
+            ]
+          ]
+        ],
+        [
+          "National",
+          [
+            [
+              "National U18 (1st / 2nd leg)",
+              "yes",
+              "BAM national ranking (U18)",
+              "1,000"
+            ],
+            [
+              "SUKMA (Under 21)",
+              "yes",
+              "BAM national ranking",
+              "1,500"
+            ],
+            [
+              "National U21 (1st / 2nd leg)",
+              "yes",
+              "BAM national ranking",
+              "1,500"
+            ],
+            [
+              "National Championships",
+              "yes",
+              "BAM national ranking",
+              "3,500"
+            ]
+          ]
+        ],
+        [
+          "International",
+          [
+            [
+              "BWF junior events (Junior Future Series to World Juniors)",
+              "yes",
+              "BWF World Junior Ranking, and the BAM ranking",
+              "850 to 6,000"
+            ],
+            [
+              "BWF senior events (Future Series to the Olympics)",
+              "yes",
+              "BWF World Ranking, and the BAM ranking (best 10)",
+              "1,700 to 16,500"
+            ]
+          ]
+        ]
+      ],
+      "note": "Winner's points shown. BAM counts a player's 5 best local results (from the national events above) plus their 10 best BWF results. District, state and open tournaments don't give BAM ranking points, but they're how players get noticed and selected. BAM's table lists junior BWF points from 850 (Junior Future Series) to 6,000 (World Juniors).",
+      "source": "https://bam.org.my/overview"
     }
   }
 }

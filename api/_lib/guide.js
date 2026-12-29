@@ -61,6 +61,10 @@ const SECTIONS = {
     <ol class="g-path">${G.circuits.pathway.map((s, i) => `<li class="g-path-i t-${s.tone}"><div class="g-path-n"><b>${i + 1}</b><span>${esc(s.lv)}</span></div><div class="g-path-c"><b>${esc(s.name)}</b><p>${esc(s.what)}</p><p class="g-path-who"><span>Who decides</span>${esc(s.who)}</p><p class="g-path-next"><span>Next</span>${esc(s.next)}</p></div></li>`).join('')}</ol></section>`,
   selection: () => `<section class="g-sec"><h2 class="g-h2">Who picks who goes where</h2>
     <div class="g-sel">${G.circuits.selection.map(([w, who, how]) => `<div class="g-sel-r"><b>${esc(w)}</b><span class="g-sel-who">${esc(who)}</span><span class="g-sel-how">${esc(how)}</span></div>`).join('')}</div></section>`,
+  earn: () => { const E = G.circuits.earn; return `<section class="g-sec"><h2 class="g-h2">Which tournaments earn ranking points?</h2>
+    <p class="g-p">Not every tournament gives ranking points. Here's every level, from your club to the Olympics, and which ranking it counts for.</p>
+    <div class="g-earn">${E.groups.map(([grp, rows]) => `<div class="g-earn-g">${esc(grp)}</div>${rows.map(([n, yes, which, pts]) => `<div class="g-earn-r"><span class="g-earn-c ${yes === 'yes' ? 'y' : 'n'}">${yes === 'yes' ? '✓ Points' : '✗ No points'}</span><div><b>${esc(n)}</b><span>${esc(which)}</span></div>${pts ? `<em>${esc(pts)}</em>` : '<em></em>'}</div>`).join('')}`).join('')}</div>
+    <p class="g-note">${esc(E.note)} Source: <a href="${esc(E.source)}" target="_blank" rel="noopener">BAM national ranking overview</a>.</p></section>`; },
   trials: () => { const T = G.circuits.trials; return `<section class="g-sec"><h2 class="g-h2">How BAM picks its national squad</h2>
     <p class="g-p">BAM fills its national junior and senior squads through selection trials. There are three ways to get invited:</p>
     <div class="g-routes">${T.routes.map(([t, d], i) => `<div class="g-route"><b><i>${i + 1}</i>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div>
@@ -141,6 +145,7 @@ function knowledge() {
     'CIRCUITS, PATHWAY AND RANKING POINTS (aqtimes.news/guide/badminton-circuits-ranking-points):',
     ...G.circuits.pathway.map((x, i) => `- Pathway step ${i + 1} (${x.lv}), ${x.name}: ${x.what} Who decides: ${x.who} Next: ${x.next}`),
     ...G.circuits.selection.map(([w, who, how]) => `- Who picks ${w}: ${who}. ${how}.`),
+    ...G.circuits.earn.groups.flatMap(([grp, rows]) => rows.map(([n, y, w, p]) => `- Points at ${n} (${grp}): ${y === 'yes' ? 'yes' : 'no'}. ${w}${p ? '. Winner: ' + p : ''}.`)),
     `- BAM squad trials: routes: ${G.circuits.trials.routes.map(([t, d]) => t + ': ' + d).join(' ')} Scoring: ${G.circuits.trials.score.map(([t, v]) => t + ' ' + v + '%').join(', ')}. ${G.circuits.trials.rules.join(' ')}`,
     ...G.circuits.ladder.map((c) => `- ${c.tier}, ${c.name}: ${c.what}`),
     ...G.circuits.steps.map(([t, d]) => `- ${t}: ${d}`),
@@ -183,7 +188,7 @@ h1.p-h1{font:900 30px/1.1 var(--display);margin:16px 0 8px}
 .p-src a{color:var(--blue)}
 .g-cta .btn{text-decoration:none}
 .p-brk{break-before:page}
-.g-exi,.g-rules li,.g-find li,.g-mx,.g-ex,.g-more,.g-circ-i,.g-steps li,.g-pt-r,.g-aqid,.g-score,.g-path-i,.g-sel-r,.g-routes,.g-trial-bar{break-inside:avoid}
+.g-exi,.g-rules li,.g-find li,.g-mx,.g-ex,.g-more,.g-circ-i,.g-steps li,.g-pt-r,.g-aqid,.g-score,.g-path-i,.g-sel-r,.g-routes,.g-trial-bar,.g-earn-r{break-inside:avoid}
 .g-sec:has(.g-mx),.g-sec:has(.g-find),.g-sec:has(.g-ids){break-inside:avoid}
 .g-sec:has(.g-sel){break-before:page}
 .g-sec:has(.g-routes){break-inside:avoid}
