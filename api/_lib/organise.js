@@ -4,7 +4,7 @@
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COMMUNITY = 'https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy';
-const WA = '60185959588';
+const WA = '60179172133';
 const TG = 'https://t.me/abcleagueapp';
 
 const AREAS = {

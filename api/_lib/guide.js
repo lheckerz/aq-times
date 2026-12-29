@@ -4,7 +4,7 @@ const G = require('../../assets/guide.json');
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COMMUNITY = 'https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy';
-const WA = '60185959588';
+const WA = '60179172133';
 let PDFV = {}; try { PDFV = require('../../assets/pdf-versions.json'); } catch {}
 const pdfOf = (p) => { const f = (p && p.pdf) || '/aq-times-badminton-guide.pdf'; return f + (PDFV[f] ? '?v=' + PDFV[f] : ''); };
 const PDF = pdfOf(G.pages[0]);
@@ -162,7 +162,7 @@ function printDoc(css = '', slug = '') {
   const main = pageOf(slug) || G.pages[0];
   const sec = main.sections.map((k) => SECTIONS[k]()).join('');
   const S = 'https://aqtimes.news';
-  const LINKS = [['Join the AmpQuartz Badminton Club WhatsApp group', COMMUNITY], ['ABC League app', 'https://abcleague.app'], ['Ask AQ Smash on WhatsApp: +60 18-595 9588', 'https://wa.me/' + WA], ['AQ Smash', 'https://aqsmash.com'], ['The AQ Times', S], ['This guide online', S + pathOf(main)], ['Tournaments near Johor', S + '/tournaments/badminton-johor']];
+  const LINKS = [['Join the AmpQuartz Badminton Club WhatsApp group', COMMUNITY], ['ABC League app', 'https://abcleague.app'], ['Ask AQ Smash on WhatsApp: +60 17-917 2133', 'https://wa.me/' + WA], ['AQ Smash', 'https://aqsmash.com'], ['The AQ Times', S], ['This guide online', S + pathOf(main)], ['Tournaments near Johor', S + '/tournaments/badminton-johor']];
   const linkBox = `<div class="p-links">${LINKS.map(([t, u]) => `<a href="${esc(u)}"><b>${esc(t)}</b><span>${esc(u.replace(/^https:\/\//, ''))}</span></a>`).join('')}</div>`;
   const more = `<nav class="g-more" aria-label="More of the guide"><div class="g-k">MORE IN THE GUIDE, ONLINE</div>${G.pages.filter((x) => x !== main).map((x) => `<a href="${S + pathOf(x)}">${esc(x.h1)} ›</a>`).join('')}<a href="${S}/tournaments">Find a tournament near you ›</a></nav>`;
   return `<!doctype html><html lang="en-MY"><head><meta charset="utf-8"><title>${esc(G.title)} | The AQ Times</title>

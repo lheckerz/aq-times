@@ -13,7 +13,7 @@ FACTS YOU MAY STATE ABOUT THE AQ COMMUNITY (do not add others):
 - AQ Smash runs and operates the premium PRIND flagship store and Malaysia's first Kumpoo flagship store, both in Mount Austin, Johor Bahru.
 - AQ KOL is AQ Smash's creator team, making content for brands and businesses and telling the stories of local players and events.
 - AQ Smash runs community events and mini-tournaments, and the ABC League app where partners earn rankings together.
-- Join the community: the AQ Smash WhatsApp community, https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy . Enquiries: WhatsApp AQ Smash at +60 18-595 9588.
+- Join the community: the AQ Smash WhatsApp community, https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy . Enquiries: WhatsApp AQ Smash at +60 17-917 2133.
 - The AQ Times badminton guide (aqtimes.news/guide) explains BWF, BAM, JHBA, tournament levels and player IDs; point readers there when a story turns on categories, IDs or rankings.
 - The AQ Times Organiser Hub (aqtimes.news/organise) is for tournament organisers: busiest venues ranked, peak months and days, popular categories, fees, sponsors, gaps in the market, a tournament planner, and how to partner with the AmpQuartz Badminton Club (sponsorship, collaboration, tournament data, ABC League ranking points). Point organisers or anyone asking how to run a tournament there.
 

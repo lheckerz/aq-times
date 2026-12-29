@@ -28,14 +28,14 @@ const ORG = {
   areaServed: [{ '@type': 'City', name: 'Johor Bahru' }, { '@type': 'State', name: 'Johor' }, { '@type': 'Country', name: 'Malaysia' }],
   parentOrganization: { '@id': SITE + '/#aqsmash' },
   knowsAbout: ['Badminton', 'Pickleball', 'Tennis', 'Johor Bahru sports', 'Malaysian badminton'],
-  contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: '+60185959588', areaServed: 'MY', availableLanguage: ['en', 'ms', 'zh'] },
+  contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: '+60179172133', areaServed: 'MY', availableLanguage: ['en', 'ms', 'zh'] },
 };
 const AQSMASH = {
   '@type': 'SportsOrganization', '@id': SITE + '/#aqsmash', name: 'AQ Smash', url: 'https://aqsmash.com/', sameAs: ['https://aqsmash.com/'],
   sport: ['Badminton', 'Pickleball', 'Tennis'], description: 'Racket sports community, events and retail in Johor Bahru, Malaysia: home of the 4,000+ member AmpQuartz Badminton Club and operator of the PRIND flagship and Malaysia\'s first Kumpoo flagship store in Mount Austin.',
   location: { '@type': 'Place', name: 'Mount Austin, Johor Bahru', address: { '@type': 'PostalAddress', addressLocality: 'Johor Bahru', addressRegion: 'Johor', addressCountry: 'MY' } },
 };
-const WA = '60185959588';
+const WA = '60179172133';
 const COMMUNITY = 'https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy'; // AQ Smash WhatsApp community: where every "Join" button goes
 const waLink = (msg) => `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
 const VENUES = ['Austin Sports Hub', 'Rally 7', 'Bubble Sports'];
@@ -46,21 +46,21 @@ const FAQ = {
     ['Who runs The AQ Times?', 'The AQ Times is published for the AQ Smash community. AQ Smash announcements are written by the AQ Smash team; news items are short summaries with the original outlet credited on each story.'],
     ['How often is The AQ Times updated?', 'News is collected automatically several times an hour. AQ Smash announcements appear the moment the team posts them, and the app shows new stories live without refreshing.'],
     ['What is AQ Smash?', 'AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members), runs the premium PRIND flagship store and Malaysia\'s first Kumpoo flagship store in Mount Austin, and works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players and the community. Its AQ KOL creator team makes content for brands and businesses.'],
-    ['How do I join AQ Smash or the AmpQuartz Badminton Club?', 'Join the AQ Smash WhatsApp community (link on every page of The AQ Times) to get session times, membership details and upcoming events, or message AQ Smash on WhatsApp at +60 18-595 9588.'],
+    ['How do I join AQ Smash or the AmpQuartz Badminton Club?', 'Join the AQ Smash WhatsApp community (link on every page of The AQ Times) to get session times, membership details and upcoming events, or message AQ Smash on WhatsApp at +60 17-917 2133.'],
     ['Can I install The AQ Times as an app?', 'Yes. Open aqtimes.news on your phone and choose "Add to Home Screen" (iPhone) or "Install app" (Android). It works like an app and is free.'],
   ],
   badminton: [
-    ['Where can I play badminton in Johor Bahru?', `The AmpQuartz Badminton Club, part of AQ Smash, runs social badminton sessions in Johor Bahru at ${VENUES.slice(0, -1).join(', ')} and ${VENUES.at(-1)}. Message AQ Smash on WhatsApp at +60 18-595 9588 for session times.`],
+    ['Where can I play badminton in Johor Bahru?', `The AmpQuartz Badminton Club, part of AQ Smash, runs social badminton sessions in Johor Bahru at ${VENUES.slice(0, -1).join(', ')} and ${VENUES.at(-1)}. Message AQ Smash on WhatsApp at +60 17-917 2133 for session times.`],
     ['Where can I find the latest Malaysian badminton news?', 'The AQ Times badminton page collects Malaysian, Johor and Singapore badminton news through the day, including BAM, BWF World Tour results and Malaysian shuttlers, with a short summary and key points for each story.'],
-    ['Is there a badminton community in Johor Bahru I can join?', 'Yes. AQ Smash and the AmpQuartz Badminton Club welcome players of all levels in Johor Bahru, from family and recreational players to competitive players. Message +60 18-595 9588 on WhatsApp to join.'],
+    ['Is there a badminton community in Johor Bahru I can join?', 'Yes. AQ Smash and the AmpQuartz Badminton Club welcome players of all levels in Johor Bahru, from family and recreational players to competitive players. Message +60 17-917 2133 on WhatsApp to join.'],
   ],
   pickleball: [
     ['Where can I find pickleball news in Malaysia?', 'The AQ Times pickleball page collects pickleball news from Johor, Malaysia and Singapore, including tournaments, new courts, clubs and the Malaysia Pickleball Association, with summaries and key points.'],
-    ['How do I find pickleball players in Johor Bahru?', 'Message the AQ Smash community on WhatsApp at +60 18-595 9588. AQ Smash is growing its racket sports community in Johor Bahru beyond badminton into pickleball and tennis.'],
+    ['How do I find pickleball players in Johor Bahru?', 'Message the AQ Smash community on WhatsApp at +60 17-917 2133. AQ Smash is growing its racket sports community in Johor Bahru beyond badminton into pickleball and tennis.'],
   ],
   tennis: [
     ['Where can I follow tennis news for Malaysian fans?', 'The AQ Times tennis page collects tennis news relevant to Malaysia and Singapore, including local players, ATP and WTA results and events in the region, with summaries and key points.'],
-    ['Is there a tennis community in Johor Bahru?', 'AQ Smash is growing its racket sports community in Johor Bahru into tennis. Message +60 18-595 9588 on WhatsApp to hear about sessions and events.'],
+    ['Is there a tennis community in Johor Bahru?', 'AQ Smash is growing its racket sports community in Johor Bahru into tennis. Message +60 17-917 2133 on WhatsApp to hear about sessions and events.'],
   ],
 };
 const faqLd = (list) => ({ '@type': 'FAQPage', mainEntity: list.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
@@ -162,7 +162,7 @@ ${published ? `<meta property="article:published_time" content="${esc(published)
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/assets/styles.css">
 ${(json || []).map(ld).join('\n')}
 </head>
@@ -184,7 +184,7 @@ ${(json || []).map(ld).join('\n')}
   </main>
   ${tabBar(path)}
 </div>
-<script>(function(){function f(){document.documentElement.style.setProperty("--app-h",window.innerHeight+"px")}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300)})})();</script>${/data-planner|data-lead/.test(body) ? '<script type="module" src="/assets/organise.js?v=1"></script>' : ''}
+<script>(function(){function f(){document.documentElement.style.setProperty("--app-h",window.innerHeight+"px")}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300)})})();</script>${/data-planner|data-lead/.test(body) ? '<script type="module" src="/assets/organise.js?v=2"></script>' : ''}
 </body>
 </html>`;
 }
@@ -220,7 +220,7 @@ async function home() {
   const top = jb.concat(rest).slice(0, 12);
   let h = label('Top sports stories');
   h += top.slice(0, 1).map((s) => storyItem(s, 'h2')).join('');
-  h += `<section class="g-home" aria-label="Badminton guide"><div class="g-cta-k">FREE GUIDE · THE AQ TIMES × AMPQUARTZ BADMINTON CLUB</div><h2>How badminton works in Malaysia</h2><p>BWF, BAM and JHBA explained, what Bakat Baru, Amatur, Semi-Pro and Open mean, and which tournament category is yours.</p><div class="g-chips"><span>Bakat Baru</span><span>Amatur</span><span>Semi-Pro</span><span>Pro / Open</span></div><div class="g-home-b"><a class="btn full" href="/guide">Read the guide</a><a class="btn ghost-w full" href="/guide/badminton-circuits-ranking-points">New: circuits &amp; ranking points ›</a><a class="btn ghost-w" href="/aq-times-badminton-guide.pdf?v=47061125" download>⬇ PDF</a><a class="btn ghost-w" href="${COMMUNITY}" rel="noopener">Join our group</a></div></section>` + ORG_HUB.promo(false);
+  h += `<section class="g-home" aria-label="Badminton guide"><div class="g-cta-k">FREE GUIDE · THE AQ TIMES × AMPQUARTZ BADMINTON CLUB</div><h2>How badminton works in Malaysia</h2><p>BWF, BAM and JHBA explained, what Bakat Baru, Amatur, Semi-Pro and Open mean, and which tournament category is yours.</p><div class="g-chips"><span>Bakat Baru</span><span>Amatur</span><span>Semi-Pro</span><span>Pro / Open</span></div><div class="g-home-b"><a class="btn full" href="/guide">Read the guide</a><a class="btn ghost-w full" href="/guide/badminton-circuits-ranking-points">New: circuits &amp; ranking points ›</a><a class="btn ghost-w" href="/aq-times-badminton-guide.pdf?v=68676163" download>⬇ PDF</a><a class="btn ghost-w" href="${COMMUNITY}" rel="noopener">Join our group</a></div></section>` + ORG_HUB.promo(false);
   h += top.slice(1).map((s) => storyItem(s, 'h3')).join('');
   h += `<p class="hint" style="margin-top:10px">More: <a href="/news/badminton">badminton</a> · <a href="/news/pickleball">pickleball</a> · <a href="/news/tennis">tennis</a></p>`;
   try {
@@ -381,7 +381,7 @@ async function about() {
     <li>Works with the <b>Johor Badminton Association (JHBA)</b> and <b>PROTECH</b> to support Johor state players and the badminton community.</li>
     <li><b>AQ KOL</b>, the AQ Smash creator team, makes content for brands and businesses.</li></ul>
     <p class="p"><a class="btn" href="${COMMUNITY}" rel="noopener">Join the AQ Smash WhatsApp community</a></p>
-    <p class="p">Enquiries: WhatsApp <a href="${esc(waLink('Hi AQ Smash! I found you on The AQ Times.'))}" rel="noopener">+60 18-595 9588</a> · Website <a href="https://aqsmash.com/" rel="noopener">aqsmash.com</a></p>`;
+    <p class="p">Enquiries: WhatsApp <a href="${esc(waLink('Hi AQ Smash! I found you on The AQ Times.'))}" rel="noopener">+60 17-917 2133</a> · Website <a href="https://aqsmash.com/" rel="noopener">aqsmash.com</a></p>`;
   h += faqHtml(FAQ.about.concat(FAQ.badminton.slice(0, 1)), 'Frequently asked questions');
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG, AQSMASH,
     { '@type': 'AboutPage', '@id': SITE + '/about', url: SITE + '/about', name: title, description: desc, inLanguage: 'en-MY', isPartOf: { '@id': SITE + '/#site' }, about: [{ '@id': SITE + '/#org' }, { '@id': SITE + '/#aqsmash' }] },
@@ -495,7 +495,7 @@ async function llms() {
 ${ORG_AREAS.map((a) => `- [Organiser Hub: ${ORG_HUB.AREAS[a].label}](${SITE}/organise/${a})`).join('\n')}
 - [Tournaments in Johor](${SITE}/tournaments/johor) · [Badminton in Johor](${SITE}/tournaments/badminton-johor) · [Pickleball in Johor](${SITE}/tournaments/pickleball-johor) · [Malaysia](${SITE}/tournaments/malaysia) · [Singapore](${SITE}/tournaments/singapore)
 - [Tournaments as JSON](${SITE}/tournaments.json), [as a calendar](${SITE}/tournaments.ics), [as RSS](${SITE}/tournaments/feed.xml): every upcoming tournament with dates, venue, fees, categories, deadline, organiser and AQ Trust rating
-- [Badminton guide](${SITE}/guide) ([PDF](${SITE}/aq-times-badminton-guide.pdf?v=47061125)): how badminton works in Malaysia: BWF, BAM, JHBA, the Bakat Baru / Amatur / Semi-Pro / Open tournament levels, BAM ID vs BWF ID, BWF grades and prize money, and how to join the AmpQuartz Badminton Club
+- [Badminton guide](${SITE}/guide) ([PDF](${SITE}/aq-times-badminton-guide.pdf?v=68676163)): how badminton works in Malaysia: BWF, BAM, JHBA, the Bakat Baru / Amatur / Semi-Pro / Open tournament levels, BAM ID vs BWF ID, BWF grades and prize money, and how to join the AmpQuartz Badminton Club
 ${GUIDE.G.pages.filter((g) => g.slug).map((g) => `  - [${g.h1}](${SITE}${GUIDE.pathOf(g)}): ${g.desc}`).join('\n')}
 - [AQ Smash updates](${SITE}/updates): official announcements from AQ Smash
 - [About and FAQ](${SITE}/about): what The AQ Times and AQ Smash are, how to join
@@ -521,7 +521,7 @@ Brands can sponsor Johor athletes, clubs and tournaments through AQ Smash, using
 
 ## About AQ Smash
 
-AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members; sessions at ${VENUES.join(', ')}), runs the premium PRIND flagship and Malaysia's first Kumpoo flagship store in Mount Austin, works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players, and its AQ KOL creator team makes content for brands and businesses. Join the WhatsApp community: https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy · Enquiries: WhatsApp +60 18-595 9588. Website: https://aqsmash.com/
+AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members; sessions at ${VENUES.join(', ')}), runs the premium PRIND flagship and Malaysia's first Kumpoo flagship store in Mount Austin, works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players, and its AQ KOL creator team makes content for brands and businesses. Join the WhatsApp community: https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy · Enquiries: WhatsApp +60 17-917 2133. Website: https://aqsmash.com/
 `;
 }
 
@@ -587,7 +587,7 @@ FAQ.tournaments = [
   ['How do I register for a tournament listed on The AQ Times?', 'Open the tournament for the full summary, then tap Official event & registration: it goes to the organiser\'s own registration or ticket page. The AQ Times does not take registrations or payments itself. Confirm categories, fees and remaining slots with the organiser before paying.'],
   ['What is AQ Trust?', 'AQ Trust is a 0–100 guide to how much public track record a tournament organiser has: websites that mention them, their own website and social pages, news coverage, past tournaments, use of a proper registration platform and a published contact. Official bodies such as BAM and BWF are marked Official body; partners checked by the AQ Smash team are marked AQ Verified. It is a guide from public information, not an endorsement.'],
   ['How can my brand sponsor athletes, clubs or tournaments in Johor?', 'Use the Sponsor buttons on any tournament page to message AQ Smash on WhatsApp. AQ Smash connects sponsors with the 4,000+ member AmpQuartz Badminton Club, Johor state players (working with JHBA and PROTECH), community tournaments and AQ KOL creators.'],
-  ['Can I list my tournament on The AQ Times?', 'Yes, listing is free. Send the tournament name, sport, date, venue, categories, fees, registration link and contact to AQ Smash on WhatsApp (+60 18-595 9588) and it is added after a quick check.'],
+  ['Can I list my tournament on The AQ Times?', 'Yes, listing is free. Send the tournament name, sport, date, venue, categories, fees, registration link and contact to AQ Smash on WhatsApp (+60 17-917 2133) and it is added after a quick check.'],
 ];
 
 // hub pages: /tournaments/<place|sport|sport-place>, built from the live list so they update daily
@@ -783,7 +783,10 @@ async function organiseRow(area, sport) {
   try { const [r] = await db(`organizer_insights?select=*&id=eq.${encodeURIComponent(area + ':' + sport)}`); if (r && r.stats && r.stats.n != null) return r; } catch {}
   // no saved insights yet: compute live from the events table (no AI view)
   const [events, orgs] = await Promise.all([db('events?select=id,title,sport,level,start_date,end_date,city,state,country,venue,organizer,organizer_id,description,fee,prize,status,divisions,start_time,capacity,categories,history,reg_deadline,sponsors,entries&status=eq.published&limit=5000'), db('organizers?select=id,name,trust_level&limit=2000').catch(() => [])]);
-  return { stats: ORG_HUB.computeStats(events, orgs, area, sport), ai: {} };
+  // save every area x sport so later visits read one small row (the daily cron adds the AQ AI view)
+  const rows = []; for (const a of ORG_AREAS) for (const sp of Object.keys(ORG_HUB.SPORTS)) rows.push({ id: `${a}:${sp}`, area: a, sport: sp, stats: ORG_HUB.computeStats(events, orgs, a, sp), ai: {} });
+  if (process.env.AQ_AI_SECRET) { try { await fetch(DB + 'rpc/organizer_insights_save', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_secret: process.env.AQ_AI_SECRET, p_rows: rows }) }); } catch {} }
+  return rows.find((r) => r.id === `${area}:${sport}`);
 }
 const ORG_AREAS = Object.keys(ORG_HUB.AREAS);
 async function organisePage(area, sport) {
@@ -792,7 +795,7 @@ async function organisePage(area, sport) {
   const row = await organiseRow(a, sp);
   const path = area ? `/organise/${area}` : '/organise';
   const L = ORG_HUB.AREAS[a].label;
-  const title = `How to organise a badminton or pickleball tournament in ${L}: venues, dates & data | The AQ Times`;
+  const title = `Tournament Organiser Hub ${L}: venues, dates & data | AQ Times`;
   const s = row.stats || {};
   const desc = `Organiser Hub for ${L}: the busiest tournament venues ranked, the best months and days, popular categories, entry fees, sponsors and gaps in the market from ${s.n || 0} tracked tournaments. Plus a free tournament planner and AmpQuartz Badminton Club partner benefits.`;
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG,
@@ -834,7 +837,7 @@ module.exports = async (req, res) => {
       case 'guide-frag': { const st = await settingsMap(); const h = GUIDE.body(qp.slug || '', st, true); return h ? send(200, 'text/html; charset=utf-8', h, 'public, max-age=300, s-maxage=600, stale-while-revalidate=86400') : send(404, 'text/plain; charset=utf-8', 'Not found'); }
       case 'guide': { const h = await guidePage(qp.slug || ''); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Guide page not found | The AQ Times', desc: 'This guide page does not exist.', path: '/guide', body: '<h1 class="seo-h1">Guide page not found</h1><p class="p"><a href="/guide">How badminton works in Malaysia</a></p>', robots: 'noindex' })); }
       case 'organise-frag': { const a = ORG_AREAS.includes(qp.area) ? qp.area : 'johor', sp = ORG_HUB.SPORTS[qp.sport] ? qp.sport : 'all'; return send(200, 'text/html; charset=utf-8', ORG_HUB.body(a, sp, await organiseRow(a, sp), true), 'public, max-age=300, s-maxage=600, stale-while-revalidate=86400'); }
-      case 'organise': { const h = await organisePage(qp.area || '', qp.sport || 'all'); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Page not found | The AQ Times', desc: 'This Organiser Hub page does not exist.', path: '/organise', body: '<h1 class="seo-h1">Page not found</h1><p class="p"><a href="/organise">Organiser Hub</a></p>', robots: 'noindex' })); }
+      case 'organise': { const h = await organisePage(qp.area || '', qp.sport || 'all'); return h ? send(200, 'text/html; charset=utf-8', h, 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400') : send(404, 'text/html; charset=utf-8', page({ title: 'Page not found | The AQ Times', desc: 'This Organiser Hub page does not exist.', path: '/organise', body: '<h1 class="seo-h1">Page not found</h1><p class="p"><a href="/organise">Organiser Hub</a></p>', robots: 'noindex' })); }
       case 'tournaments': return send(200, 'text/html; charset=utf-8', await tournaments());
       case 'event': { const h = await eventOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Page not found | The AQ Times', desc: 'This event or page is not listed.', path: '/tournaments', body: '<h1 class="seo-h1">This event is no longer listed</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }
       case 'organiser': { const h = await organiserPage(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Organiser not found | The AQ Times', desc: 'This organiser is no longer listed.', path: '/tournaments', body: '<h1 class="seo-h1">Organiser not found</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }

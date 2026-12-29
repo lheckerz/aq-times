@@ -37,7 +37,7 @@ async function askPlan(root, btn) {
     if (!r.ok) throw new Error((await r.text()) || 'AQ AI is not available right now.');
     const j = await r.json();
     box.innerHTML = `<div class="o-ai-view"><div class="o-ai-tag">AQ AI PLAN · ANALYSIS AND SUGGESTIONS FROM ${j.based_on || 0} TRACKED TOURNAMENTS IN ${esc(String(j.area || '').toUpperCase())}, NOT FACTS</div><div class="o-plan-txt">${esc(j.plan)}</div>
-      <p class="hint">Want help making it happen? <a href="#lead" data-act="org-lead">Send us your details</a> or <a href="https://wa.me/60185959588?text=${encodeURIComponent('Hi AQ Smash, I used the AQ Times tournament planner and I would like to partner with the AmpQuartz Badminton Club.')}" target="_blank" rel="noopener" data-ev="org:plan-wa">WhatsApp the AQ Smash team</a>.</p></div>`;
+      <p class="hint">Want help making it happen? <a href="#lead" data-act="org-lead">Send us your details</a> or <a href="https://wa.me/60179172133?text=${encodeURIComponent('Hi AQ Smash, I used the AQ Times tournament planner and I would like to partner with the AmpQuartz Badminton Club.')}" target="_blank" rel="noopener" data-ev="org:plan-wa">WhatsApp the AQ Smash team</a>.</p></div>`;
   } catch (err) { box.innerHTML = `<p class="g-note">${esc(err.message || 'AQ AI is not available right now.')}</p>`; }
   btn.disabled = false; btn.textContent = label;
 }
@@ -53,7 +53,7 @@ async function sendLead(form) {
     const r = await fetch(DB + 'organizer_leads', { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) });
     if (!r.ok) throw new Error();
     form.reset(); msg.textContent = 'Thanks! The AQ Smash team will WhatsApp you soon.'; track('organiser_lead', { org_area: row.area });
-  } catch { msg.innerHTML = 'Couldn\'t send right now. Please <a href="https://wa.me/60185959588" target="_blank" rel="noopener">WhatsApp us</a> instead.'; }
+  } catch { msg.innerHTML = 'Couldn\'t send right now. Please <a href="https://wa.me/60179172133" target="_blank" rel="noopener">WhatsApp us</a> instead.'; }
   btn.disabled = false;
 }
 
