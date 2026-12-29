@@ -56,6 +56,18 @@ const SECTIONS = {
   pairs: () => { const tone = { 'Bakat Baru': 's1', Amatur: 's2', 'Semi-Pro': 's3', 'Pro / Open': 's4' }; return `<section class="g-sec"><h2 class="g-h2">Singles or doubles: who do the rules apply to?</h2>
     <ul class="g-rules">${G.pairs.rules.map((r, i) => `<li${i === G.pairs.rules.length - 1 ? ' class="x"' : ''}>${esc(r)}</li>`).join('')}</ul>
     <h3 class="g-h3">Examples</h3><div class="g-ex">${G.pairs.examples.map((e) => `<div class="g-exi"><p>${esc(e.who)}</p><div class="g-tags"><span class="g-tl">Can enter:</span>${e.can.map((c) => `<span class="g-tag ${tone[c]}">${esc(c)}</span>`).join('')}</div></div>`).join('')}</div></section>`; },
+  pathway: () => `<section class="g-sec"><h2 class="g-h2">From the Johor Closed to the world: the player pathway</h2>
+    <p class="g-p">There's no single application form. Players climb by playing sanctioned tournaments, getting results and being noticed by coaches and selectors. Here's each step, who decides, and what comes next.</p>
+    <ol class="g-path">${G.circuits.pathway.map((s, i) => `<li class="g-path-i t-${s.tone}"><div class="g-path-n"><b>${i + 1}</b><span>${esc(s.lv)}</span></div><div class="g-path-c"><b>${esc(s.name)}</b><p>${esc(s.what)}</p><p class="g-path-who"><span>Who decides</span>${esc(s.who)}</p><p class="g-path-next"><span>Next</span>${esc(s.next)}</p></div></li>`).join('')}</ol></section>`,
+  selection: () => `<section class="g-sec"><h2 class="g-h2">Who picks who goes where</h2>
+    <div class="g-sel">${G.circuits.selection.map(([w, who, how]) => `<div class="g-sel-r"><b>${esc(w)}</b><span class="g-sel-who">${esc(who)}</span><span class="g-sel-how">${esc(how)}</span></div>`).join('')}</div></section>`,
+  trials: () => { const T = G.circuits.trials; return `<section class="g-sec"><h2 class="g-h2">How BAM picks its national squad</h2>
+    <p class="g-p">BAM fills its national junior and senior squads through selection trials. There are three ways to get invited:</p>
+    <div class="g-routes">${T.routes.map(([t, d], i) => `<div class="g-route"><b><i>${i + 1}</i>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div>
+    <h3 class="g-h3">How players are scored at the trials</h3>
+    <div class="g-trial-bar">${T.score.map(([t, v], i) => `<div class="s${i + 1}" style="flex:${v}"><b>${v}%</b><span>${esc(t)}</span></div>`).join('')}</div>
+    <ul class="g-rules">${T.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+    <p class="g-note">Source: <a href="${esc(T.source)}" target="_blank" rel="noopener">BAM standard operating procedure for player intake</a>. Intake ages and dates can change: check with your state association or BAM.</p></section>`; },
   aqid: () => { const A = G.aqid; return `<section class="g-sec g-aqid"><div class="g-aqid-badge" aria-hidden="true"><span>AQ</span><b>ID</b></div><h2 class="g-h2">${esc(A.title)}</h2>${A.body.map((b) => `<p class="g-p">${esc(b)}</p>`).join('')}
     <div class="g-aqid-b"><a class="btn" href="${esc(A.league)}" target="_blank" rel="noopener" data-ev="join:aqid-league">Get your AQ ID at abcleague.app</a><a class="btn ghost" href="${esc(A.telegram)}" target="_blank" rel="noopener" data-ev="join:aqid-telegram">Follow ABC League on Telegram</a></div></section>`; },
   circuits: () => `<section class="g-sec"><h2 class="g-h2">Every circuit, from the world stage to your club</h2>
@@ -126,7 +138,10 @@ function knowledge() {
     `- BWF total prize pools (2027): ${G.prizes.map((p) => `${p.level} ${p.label}`).join(', ')}.`,
     ...G.abc.body.map((b) => `- ${b}`),
     `- ${G.aqid.body.join(' ')} ABC League Telegram: ${G.telegram}`,
-    'CIRCUITS AND RANKING POINTS (aqtimes.news/guide/badminton-circuits-ranking-points):',
+    'CIRCUITS, PATHWAY AND RANKING POINTS (aqtimes.news/guide/badminton-circuits-ranking-points):',
+    ...G.circuits.pathway.map((x, i) => `- Pathway step ${i + 1} (${x.lv}), ${x.name}: ${x.what} Who decides: ${x.who} Next: ${x.next}`),
+    ...G.circuits.selection.map(([w, who, how]) => `- Who picks ${w}: ${who}. ${how}.`),
+    `- BAM squad trials: routes: ${G.circuits.trials.routes.map(([t, d]) => t + ': ' + d).join(' ')} Scoring: ${G.circuits.trials.score.map(([t, v]) => t + ' ' + v + '%').join(', ')}. ${G.circuits.trials.rules.join(' ')}`,
     ...G.circuits.ladder.map((c) => `- ${c.tier}, ${c.name}: ${c.what}`),
     ...G.circuits.steps.map(([t, d]) => `- ${t}: ${d}`),
     `- BWF points from 2027 (winner / runner-up / semi / quarter): ${G.circuits.points.rows.map((r) => `${r[0]} ${r.slice(1).join('/')}`).join('; ')}. ${G.circuits.points.note}`,
@@ -168,8 +183,11 @@ h1.p-h1{font:900 30px/1.1 var(--display);margin:16px 0 8px}
 .p-src a{color:var(--blue)}
 .g-cta .btn{text-decoration:none}
 .p-brk{break-before:page}
-.g-exi,.g-rules li,.g-find li,.g-mx,.g-ex,.g-more,.g-circ-i,.g-steps li,.g-pt-r,.g-aqid,.g-score{break-inside:avoid}
+.g-exi,.g-rules li,.g-find li,.g-mx,.g-ex,.g-more,.g-circ-i,.g-steps li,.g-pt-r,.g-aqid,.g-score,.g-path-i,.g-sel-r,.g-routes,.g-trial-bar{break-inside:avoid}
 .g-sec:has(.g-mx),.g-sec:has(.g-find),.g-sec:has(.g-ids){break-inside:avoid}
+.g-sec:has(.g-sel){break-before:page}
+.g-sec:has(.g-routes){break-inside:avoid}
+.g-p{break-after:avoid}
 .g-h3{break-after:avoid}
 .p-links{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
 .p-links a{display:flex;flex-direction:column;gap:1px;padding:7px 9px;border:1px solid rgba(255,255,255,.35);text-decoration:none}
