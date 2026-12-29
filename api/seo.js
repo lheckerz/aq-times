@@ -118,8 +118,10 @@ const NAV = [['/', 'Today'], ['/news/badminton', 'Badminton'], ['/news/picklebal
 const INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 // every page ends with a way into the community: search visitor -> AQ Smash member
 const joinBox = () => `<aside class="seo-join"><b>Play with the AQ Smash community</b><p>Join 4,000+ members of the AmpQuartz Badminton Club. Social sessions in Johor Bahru at ${esc(VENUES.join(', '))}. Growing into pickleball and tennis too.</p><a class="btn" href="${COMMUNITY}" rel="noopener">Join our WhatsApp community</a></aside>`;
+// Google shows about 155 characters of a description: cut at a word boundary so snippets never end mid-word
+const clampDesc = (d) => { d = String(d || '').replace(/\s+/g, ' ').trim(); if (d.length <= 158) return d; const c = d.slice(0, 155); return c.slice(0, c.lastIndexOf(' ')).replace(/[,;:\-–(]+$/, '') + '…'; };
 function page({ title, desc, path, body, json, robots = INDEX, image, type = 'website', published, modified, section }) {
-  const url = SITE + path;
+  const url = SITE + path; desc = clampDesc(desc);
   return `<!doctype html>
 <html lang="en-MY">
 <head>
@@ -635,7 +637,7 @@ async function hubPage(slug) {
   const year = myToday().slice(0, 4), next = list[0];
   const path = `/tournaments/${slug.toLowerCase()}`;
   const fees = feeRange(list);
-  const title = `${sp} tournaments ${where} ${year}–${Number(year) + 1}: dates, fees & registration | The AQ Times`.replace(/^./, (c) => c.toUpperCase());
+  const title = `${sp} tournaments ${where} ${Number(year) + 1}: dates & registration | AQ Times`.replace(/^./, (c) => c.toUpperCase());
   const lead = list.length ? `${list.length} upcoming ${sport ? sp.toLowerCase() : 'badminton, pickleball and tennis'} tournament${list.length === 1 ? '' : 's'} ${where}, updated daily. The next is ${next.title} on ${evRange(next)} at ${evPlace(next)}.${fees ? ` Listed entry fees run from ${fees}.` : ''}` : `No upcoming ${sport ? sp.toLowerCase() + ' ' : ''}tournaments ${where} are listed right now. The AQ Times checks for new ones every day.`;
   const faq = [
     [`When is the next ${sport ? sp.toLowerCase() : 'badminton or pickleball'} tournament ${where}?`, next ? `${next.title}, ${evRange(next)}, at ${evPlace(next)}.${next.reg_deadline ? ` Registration closes ${evDate(next.reg_deadline)}.` : ''}` : 'None is listed right now; the list is updated every day.'],
@@ -797,7 +799,7 @@ async function organisePage(area, sport) {
   const L = ORG_HUB.AREAS[a].label;
   const title = `Tournament Organiser Hub ${L}: venues, dates & data | AQ Times`;
   const s = row.stats || {};
-  const desc = `Organiser Hub for ${L}: the busiest tournament venues ranked, the best months and days, popular categories, entry fees, sponsors and gaps in the market from ${s.n || 0} tracked tournaments. Plus a free tournament planner and AmpQuartz Badminton Club partner benefits.`;
+  const desc = `Organise a badminton or pickleball tournament in ${L}: top venues ranked, best dates, popular categories, fees, sponsors, market gaps and a free AI planner.`;
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG,
     { '@type': 'WebPage', '@id': SITE + path, url: SITE + path, name: `Organiser Hub: ${L}`, description: desc, isPartOf: { '@id': SITE + '/#site' }, dateModified: s.computed_at || new Date().toISOString(), about: ['Organising sports tournaments', 'Badminton tournaments', 'Pickleball tournaments', L] },
     { '@type': 'HowTo', name: 'How to organise a badminton tournament', step: ORG_HUB.HOWTO.map(([n, t], i) => ({ '@type': 'HowToStep', position: i + 1, name: n, text: t })) },
