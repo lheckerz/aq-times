@@ -85,6 +85,18 @@
       "destination": "/api/seo?page=organiser&slug=:slug"
     },
     {
+      "source": "/organise",
+      "destination": "/api/seo?page=organise"
+    },
+    {
+      "source": "/organise/:area",
+      "destination": "/api/seo?page=organise&area=:area"
+    },
+    {
+      "source": "/organize",
+      "destination": "/organise"
+    },
+    {
       "source": "/guide",
       "destination": "/api/seo?page=guide"
     },
@@ -154,6 +166,9 @@
     },
     "api/crawl-events.js": {
       "maxDuration": 60
+    },
+    "api/plan.js": {
+      "maxDuration": 60
     }
   },
   "crons": [
@@ -172,6 +187,10 @@
     {
       "path": "/api/crawl-events?task=trust",
       "schedule": "57 22 * * *"
+    },
+    {
+      "path": "/api/crawl-events?task=insights",
+      "schedule": "7 23 * * *"
     }
   ]
 }

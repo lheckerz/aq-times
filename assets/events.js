@@ -198,7 +198,7 @@ export function orgSheetHTML(o, list) {
   h += `<div class="label" style="margin-top:20px"><span class="sq"></span><span>Upcoming · ${up.length}</span><span class="ln"></span></div>` + (up.length ? up.map((e) => card(e, true)).join('') : '<p class="p">No upcoming tournaments listed.</p>');
   h += `<div class="label" style="margin-top:20px"><span class="sq navy"></span><span>Past tournaments · ${past.length}</span><span class="ln"></span></div>`;
   h += past.length ? years.map((y) => `<div class="group">${y}</div>` + past.filter((e) => e.start_date.startsWith(y)).map((e) => `<div class="past"><b>${esc(e.title)}</b><span>${esc(range(e))} · ${esc(place(e))}</span>${safeUrl(e.source_url) ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener">Source ›</a>` : ''}</div>`).join('')).join('') : '<p class="p">No past tournaments found yet. The AQ Times keeps looking.</p>';
-  h += `<button type="button" class="btn ghost sm" style="margin-top:16px" data-act="ev-all">All tournaments &amp; events</button><div style="height:calc(24px + var(--safe-b))"></div></div>`;
+  h += orgPromoHTML() + `<button type="button" class="btn ghost sm" style="margin-top:16px" data-act="ev-all">All tournaments &amp; events</button><div style="height:calc(24px + var(--safe-b))"></div></div>`;
   return h;
 }
 
@@ -229,7 +229,7 @@ export function eventSheetHTML(e) {
     ${wa ? `<a class="btn ghost" href="https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" data-ev="wa-organiser:${esc(e.id)}">WhatsApp organiser</a>` : ''}
     ${reg && info && info !== reg ? `<a class="ev-a" href="${esc(info)}" target="_blank" rel="noopener" data-ev="info:${esc(e.id)}">More official information</a>` : ''}</div>
     <div class="ev-tools"><button type="button" class="ev-a" data-act="ev-share:${esc(e.id)}">Share on WhatsApp</button><a class="ev-a" href="${esc(calLink(e))}" target="_blank" rel="noopener" data-ev="calendar:${esc(e.id)}">Add to calendar</a></div>`;
-  h += sponsorBox(ev.settings, e.title);
+  h += sponsorBox(ev.settings, e.title) + orgPromoHTML();
   if (near.length) h += `<div class="label" style="margin-top:22px"><span class="sq"></span><span>More events coming up</span><span class="ln"></span></div>` + near.map((x) => card(x, true)).join('');
   h += `<button type="button" class="btn ghost sm" style="margin-top:14px" data-act="ev-all">All tournaments &amp; events</button><div style="height:calc(24px + var(--safe-b))"></div></div>`;
   return h;
@@ -247,6 +247,7 @@ export function sponsorBox(settings = {}, eventTitle = '') {
     <a class="btn sm" href="${esc(msg('a club or community'))}" target="_blank" rel="noopener" data-ev="sponsor:club">Sponsor a club</a>
     <a class="btn sm" href="${esc(msg('a tournament'))}" target="_blank" rel="noopener" data-ev="sponsor:tournament">Sponsor a tournament</a></div></aside>`;
 }
+export const orgPromoHTML = () => `<button type="button" class="o-promo" data-act="organise:johor"><span class="o-promo-k">FOR ORGANISERS · NEW</span><b>Organising a tournament? Plan it with real data</b><span>Busiest venues, best dates, popular categories, gaps in the market, and partner with the AmpQuartz Badminton Club ›</span></button>`;
 const listYours = () => `<aside class="list-yours"><b>Organising a tournament?</b><span>List it free on The AQ Times and reach players across Johor and Malaysia.</span>
   <a class="btn ghost sm" target="_blank" rel="noopener" data-ev="list:tournament" href="https://wa.me/${AQ_WA}?text=${encodeURIComponent('Hi AQ Smash, please list our tournament on The AQ Times.\n\nName:\nSport:\nDate:\nVenue / city:\nRegistration link:\nContact:')}">Send us the details</a></aside>`;
 
@@ -266,7 +267,7 @@ export function eventsView() {
   const countries = [...new Set(ev.list.map((e) => e.country))].sort((a, b) => (a === h0.country ? -1 : b === h0.country ? 1 : (COUNTRY[a] || a).localeCompare(COUNTRY[b] || b)));
   const where = ev.city ? ev.city.slice(2) : ev.scope === 'near' ? 'near you' : ev.scope === 'SEA' ? 'Southeast Asia' : ev.scope === 'world' ? 'worldwide' : COUNTRY[ev.scope] || ev.scope;
   let h = `<div class="ev-head"><h2 class="ev-h">Tournaments &amp; Events</h2><p class="hint">Badminton, pickleball and tennis tournaments, nearest to you first. Tap any event for the full details.</p></div>
-  <button type="button" class="g-promo" data-act="guide:badminton-tournament-levels-malaysia"><span class="g-promo-k">BADMINTON GUIDE</span><b>Bakat Baru, Amatur, Semi-Pro or Open: which category is yours?</b><span>How BWF, BAM and JHBA fit together, and what a BAM ID means ›</span></button>`;
+  <button type="button" class="g-promo" data-act="guide:badminton-tournament-levels-malaysia"><span class="g-promo-k">BADMINTON GUIDE</span><b>Bakat Baru, Amatur, Semi-Pro or Open: which category is yours?</b><span>How BWF, BAM and JHBA fit together, and what a BAM ID means ›</span></button>${orgPromoHTML()}`;
   h += `<div class="ev-filters"><div class="ev-where">
     <label class="ev-sel"><span>Country</span><select data-act="ev-country">
       <option value="near" ${ev.scope === 'near' ? 'selected' : ''}>📍 Near me</option>
@@ -289,7 +290,7 @@ export function eventsView() {
     const rest = list.filter((e) => !stateOf(e) && !cityOf(e));
     if (rest.length) h += `<div class="group">OTHER</div>` + rest.map((e) => card(e)).join('');
   } else h += list.map((e) => card(e)).join('');
-  h += sponsorBox(ev.settings) + listYours();
+  h += sponsorBox(ev.settings) + orgPromoHTML() + listYours();
   return h + '<div style="height:18px"></div>';
 }
 

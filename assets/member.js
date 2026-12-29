@@ -1,6 +1,7 @@
 // The AQ Times — member app
 import { sb, esc, $, BADGES, CATS, AREAS, visibleTo, fmtDateLong, sinceLabel, feedWhen, ctaHref, hasButton, coverHTML, thumbHTML, ICONS, registerSW, pullToRefresh, timeAgo, dedupeStories, parseSummary, storyPath } from './common.js';
 import { aiPanelHTML } from './ai.js';
+import { refresh as orgRefresh } from './organise.js';
 import { shareBarHTML, prefetchShare, doShare } from './share.js';
 import { ev, loadEvents, loadGeo, eventsView, eventsHomeHTML, shareEvent, setScope, setSport, setCity, setOrg, findEvent, fetchEvent, eventSheetHTML, fetchOrgEvents, orgSheetHTML } from './events.js';
 
@@ -112,7 +113,7 @@ function todayView() {
   h += `<section class="g-home" aria-label="Badminton guide"><div class="g-cta-k">FREE GUIDE · THE AQ TIMES × AMPQUARTZ BADMINTON CLUB</div>
     <h2>How badminton works in Malaysia</h2><p>BWF, BAM and JHBA explained, what Bakat Baru, Amatur, Semi-Pro and Open mean, and which tournament category is yours.</p>
     <div class="g-chips"><span>Bakat Baru</span><span>Amatur</span><span>Semi-Pro</span><span>Pro / Open</span></div>
-    <div class="g-home-b"><button type="button" class="btn full" data-act="guide:main">Read the guide</button><button type="button" class="btn ghost-w full" data-act="guide:badminton-circuits-ranking-points">New: circuits &amp; ranking points ›</button><a class="btn ghost-w" href="/aq-times-badminton-guide.pdf?v=47061125" download data-ev="guide:pdf-home">⬇ PDF</a><a class="btn ghost-w" href="https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy" target="_blank" rel="noopener" data-ev="join:home-group">Join our group</a></div></section>`;
+    <div class="g-home-b"><button type="button" class="btn full" data-act="guide:main">Read the guide</button><button type="button" class="btn ghost-w full" data-act="guide:badminton-circuits-ranking-points">New: circuits &amp; ranking points ›</button><a class="btn ghost-w" href="/aq-times-badminton-guide.pdf?v=47061125" download data-ev="guide:pdf-home">⬇ PDF</a><a class="btn ghost-w" href="https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy" target="_blank" rel="noopener" data-ev="join:home-group">Join our group</a></div></section>${orgPromo()}`;
   h += eventsHomeHTML();
   if (seconds.length) {
     h += '<div class="row-b">' + seconds.map((s, i) => `<article class="story" style="padding:0;border:0"><div class="no">NO. ${i + 2}${s.is_johor ? ' · JOHOR' : ''}</div>${headline(s)}${teaser(s)}${srcLine(s)}</article>`).join('') + '</div>';
@@ -185,6 +186,7 @@ function meView() {
       <a class="btn" href="https://chat.whatsapp.com/GioKCxFS8u6Cd5WAzLh8gy" target="_blank" rel="noopener" data-ev="join:me-group">Join our WhatsApp group</a>
       ${/^https:\/\/(www\.)?whatsapp\.com\/channel\//.test(state.settings.whatsapp_channel || '') ? `<a class="btn ghost" style="margin-top:8px" href="${esc(state.settings.whatsapp_channel)}" target="_blank" rel="noopener" data-ev="join:me-channel">Follow our WhatsApp channel</a>` : ''}</div>
     <button type="button" class="g-promo" data-act="guide:main"><span class="g-promo-k">BADMINTON GUIDE</span><b>How badminton works in Malaysia</b><span>BWF, BAM, JHBA, tournament levels and player IDs, explained simply ›</span></button>
+    ${orgPromo()}
     <div class="card"><div style="font:800 14px var(--sans)">Put The AQ Times on your home screen</div>
       <p class="hint" style="margin:6px 0 0">iPhone: tap Share, then “Add to Home Screen”. Android: tap the ⋮ menu, then “Install app”. It opens full screen like a normal app.</p></div>
     <a class="btn ghost" href="/admin">AQ Smash team? Sign in</a>
@@ -263,9 +265,29 @@ async function openGuide(slug, push = true) {
   }
 }
 
+// ---------- Organiser Hub sheet (reuses the guide sheet) ----------
+const ORG_AREAS = ['johor', 'kuala-lumpur', 'singapore', 'malaysia'], ORG_SPORTS = ['all', 'badminton', 'pickleball'];
+async function openOrganise(area = 'johor', sport = 'all', push = true) {
+  if (!ORG_AREAS.includes(area)) area = 'johor';
+  if (!ORG_SPORTS.includes(sport)) sport = 'all';
+  const key = `@org/${area}/${sport}`, first = state.guide !== key, fromHub = typeof state.guide === 'string' && state.guide.startsWith('@org/');
+  state.story = null; state.event = null; state.org = null; state.guide = key;
+  if (push) { const h = '#organise-' + area + (sport === 'all' ? '' : '-' + sport); if (fromHub) history.replaceState({ guide: key }, '', h); else history.pushState({ guide: key }, '', h); }
+  if (first) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'organiser_hub_view', org_area: area, org_sport: sport }); } catch {} }
+  renderSheet();
+  if (first && !fromHub) { const b = $('#sheetBody'); if (b) b.scrollTop = 0; }
+  if (!GUIDE_CACHE[key]) {
+    try { const r = await fetch(`/api/seo?page=organise-frag&area=${area}&sport=${sport}`); if (r.ok) GUIDE_CACHE[key] = await r.text(); } catch {}
+    if (!GUIDE_CACHE[key]) GUIDE_CACHE[key] = '<p class="p">Couldn\'t load the Organiser Hub. <a href="/organise">Open it on the web</a>.</p>';
+    if (state.guide === key) renderSheet();
+  }
+}
+const orgHash = (h) => { const m = /^#organise-(johor|kuala-lumpur|singapore|malaysia)(?:-(badminton|pickleball))?$/.exec(h); return m && [m[1], m[2] || 'all']; };
+const orgPromo = () => `<button type="button" class="o-promo" data-act="organise:johor"><span class="o-promo-k">FOR ORGANISERS · NEW</span><b>Organising a tournament? Plan it with real data</b><span>Busiest venues, best dates, popular categories, gaps in the market, and partner with the AmpQuartz Badminton Club ›</span></button>`;
+
 function renderSheet() {
   const el = $('#sheet');
-  if (state.guide != null) { const same = $('#sheetBody') && $('#sheetBody').dataset.id === 'g:' + state.guide; const top = same ? $('#sheetBody').scrollTop : 0; el.innerHTML = guideSheetHTML(state.guide); el.hidden = false; const b = $('#sheetBody'); b.dataset.id = 'g:' + state.guide; b.scrollTop = top; return; }
+  if (state.guide != null) { const same = $('#sheetBody') && $('#sheetBody').dataset.id === 'g:' + state.guide; const top = same ? $('#sheetBody').scrollTop : 0; el.innerHTML = guideSheetHTML(state.guide); el.hidden = false; const b = $('#sheetBody'); b.dataset.id = 'g:' + state.guide; b.scrollTop = top; if (String(state.guide).startsWith('@org/')) orgRefresh(); return; }
   if (state.org && ev.orgs[state.org]) {
     el.innerHTML = orgSheetHTML(ev.orgs[state.org], state.orgEvents || []); el.hidden = false; const b = $('#sheetBody'); if (b.dataset.id !== state.org) b.scrollTop = 0; b.dataset.id = state.org; return;
   }
@@ -333,6 +355,7 @@ async function openEvent(id, push = true) {
 }
 window.addEventListener('popstate', () => {
   const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash), me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash), mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash), mg = /^#guide(?:-([a-z0-9-]+))?$/.exec(location.hash);
+  const og = orgHash(location.hash); if (og) { openOrganise(og[0], og[1], false); return; }
   if (mg) { openGuide(mg[1] || '', false); return; }
   state.guide = null;
   if (m) { state.event = null; state.org = null; openStory(m[1], false); } else if (mo) { state.event = null; openOrg(mo[1], false); } else if (me) { state.org = null; openEvent(me[1], false); } else { state.story = null; state.event = null; state.org = null; renderSheet(); }
@@ -345,6 +368,8 @@ document.addEventListener('click', (e) => {
   if (tr) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'join_click', join_target: tr.dataset.ev }); } catch {} }
   const ga = !e.defaultPrevented && e.target.closest('a[href^="/guide"]');
   if (ga && !ga.hasAttribute('data-act')) { const m = /^\/guide(?:\/([a-z0-9-]+))?\/?$/.exec(ga.getAttribute('href')); if (m) { e.preventDefault(); openGuide(m[1] || ''); return; } }
+  const oa = !e.defaultPrevented && e.target.closest('a[href^="/organi"]');
+  if (oa && !oa.hasAttribute('data-act')) { const m = /^\/organi[sz]e(?:\/(johor|kuala-lumpur|singapore|malaysia))?\/?(?:#.*)?$/.exec(oa.getAttribute('href')); if (m) { e.preventDefault(); openOrganise(m[1] || 'johor'); return; } }
   const el = e.target.closest('[data-act]');
   if (!el || el.tagName === 'SELECT') return;
   const [act, val] = el.dataset.act.split(/:(.*)/s);
@@ -352,6 +377,8 @@ document.addEventListener('click', (e) => {
   if (act === 'event') { e.preventDefault(); openEvent(val); return; }
   if (act === 'org') { e.preventDefault(); openOrg(val); return; }
   if (act === 'guide') { e.preventDefault(); openGuide(val); return; }
+  if (act === 'organise') { e.preventDefault(); openOrganise(val || 'johor'); return; }
+  if (act === 'org-area' || act === 'org-sport') { e.preventDefault(); const [, a0, s0] = String(state.guide || '@org/johor/all').split('/'); openOrganise(act === 'org-area' ? val : a0, act === 'org-sport' ? val : s0); return; }
   if (act === 'ev-all') { e.preventDefault(); state.story = null; state.event = null; state.org = null; state.guide = null; state.tab = 'events'; if (history.state && (history.state.event || history.state.org || history.state.guide)) history.back(); else renderSheet(); render(); $('#scroll').scrollTop = 0; return; }
   if (act === 'close-story') { closeStory(); return; }
   if (act === 'share') { const st = state.story && findStory(state.story); if (st) doShare(st, val); return; }
@@ -408,7 +435,7 @@ async function checkAdmin() {
   await Promise.all([loadAnns(), loadStories(), loadTicker(), loadFeed(), loadSettings(), loadEvents(), loadGeo()]);
   ev.settings = state.settings;
   state.loaded = true; render();
-  { const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash); if (m) openStory(m[1], false); const me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash); if (me) openEvent(me[1], false); const mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash); if (mo) openOrg(mo[1], false); const mg = /^#guide(?:-([a-z0-9-]+))?$/.exec(location.hash); if (mg) openGuide(mg[1] || '', false); }
+  { const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash); if (m) openStory(m[1], false); const me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash); if (me) openEvent(me[1], false); const mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash); if (mo) openOrg(mo[1], false); const mg = /^#guide(?:-([a-z0-9-]+))?$/.exec(location.hash); if (mg) openGuide(mg[1] || '', false); const og = orgHash(location.hash); if (og) openOrganise(og[0], og[1], false); }
   loadWeather().then(render);
   subscribe();
   checkAdmin();

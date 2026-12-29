@@ -8,6 +8,7 @@ const { join } = require('node:path');
 
 const SITE = 'https://aqtimes.news';
 const GUIDE = require('./_lib/guide.js');
+const ORG_HUB = require('./_lib/organise.js');
 const DB = 'https://phucvubabltiicbyynxj.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_xKWRbMXn5vKRTHiN0g8HkQ_SiP2bZjM'; // public read-only key (row level security applies)
 const TZ = 'Asia/Kuala_Lumpur';
@@ -113,7 +114,7 @@ function ctaHref(a) {
 }
 
 // ---------- page shell for the standalone pages ----------
-const NAV = [['/', 'Today'], ['/news/badminton', 'Badminton'], ['/news/pickleball', 'Pickleball'], ['/news/tennis', 'Tennis'], ['/tournaments', 'Tournaments'], ['/guide', 'Guide'], ['/updates', 'AQ Smash'], ['/about', 'About']];
+const NAV = [['/', 'Today'], ['/news/badminton', 'Badminton'], ['/news/pickleball', 'Pickleball'], ['/news/tennis', 'Tennis'], ['/tournaments', 'Tournaments'], ['/organise', 'Organisers'], ['/guide', 'Guide'], ['/updates', 'AQ Smash'], ['/about', 'About']];
 const INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 // every page ends with a way into the community: search visitor -> AQ Smash member
 const joinBox = () => `<aside class="seo-join"><b>Play with the AQ Smash community</b><p>Join 4,000+ members of the AmpQuartz Badminton Club. Social sessions in Johor Bahru at ${esc(VENUES.join(', '))}. Growing into pickleball and tennis too.</p><a class="btn" href="${COMMUNITY}" rel="noopener">Join our WhatsApp community</a></aside>`;
@@ -178,12 +179,12 @@ ${(json || []).map(ld).join('\n')}
     <div class="pad">${body}${joinBox()}</div>
     <footer class="seo-foot">
       <p><b>The AQ Times</b> is the notice board and sports news page of the AQ Smash community in Johor Bahru, Malaysia. News updates automatically through the day; AQ Smash announcements are posted by the AQ Smash team.</p>
-      <p><a href="/">Open the app</a> · <a href="/updates">AQ Smash updates</a> · <a href="/news">All sports news</a> · <a href="/tournaments">Tournaments</a> · <a href="/guide">Badminton guide</a> · <a href="/about">About &amp; FAQ</a> · <a href="/feed.xml">RSS</a></p>
+      <p><a href="/">Open the app</a> · <a href="/updates">AQ Smash updates</a> · <a href="/news">All sports news</a> · <a href="/tournaments">Tournaments</a> · <a href="/organise">Organiser Hub</a> · <a href="/guide">Badminton guide</a> · <a href="/about">About &amp; FAQ</a> · <a href="/feed.xml">RSS</a></p>
     </footer>
   </main>
   ${tabBar(path)}
 </div>
-<script>(function(){function f(){document.documentElement.style.setProperty("--app-h",window.innerHeight+"px")}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300)})})();</script>
+<script>(function(){function f(){document.documentElement.style.setProperty("--app-h",window.innerHeight+"px")}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300)})})();</script>${/data-planner|data-lead/.test(body) ? '<script type="module" src="/assets/organise.js?v=1"></script>' : ''}
 </body>
 </html>`;
 }
@@ -219,7 +220,7 @@ async function home() {
   const top = jb.concat(rest).slice(0, 12);
   let h = label('Top sports stories');
   h += top.slice(0, 1).map((s) => storyItem(s, 'h2')).join('');
-  h += `<section class="g-home" aria-label="Badminton guide"><div class="g-cta-k">FREE GUIDE · THE AQ TIMES × AMPQUARTZ BADMINTON CLUB</div><h2>How badminton works in Malaysia</h2><p>BWF, BAM and JHBA explained, what Bakat Baru, Amatur, Semi-Pro and Open mean, and which tournament category is yours.</p><div class="g-chips"><span>Bakat Baru</span><span>Amatur</span><span>Semi-Pro</span><span>Pro / Open</span></div><div class="g-home-b"><a class="btn full" href="/guide">Read the guide</a><a class="btn ghost-w full" href="/guide/badminton-circuits-ranking-points">New: circuits &amp; ranking points ›</a><a class="btn ghost-w" href="/aq-times-badminton-guide.pdf?v=47061125" download>⬇ PDF</a><a class="btn ghost-w" href="${COMMUNITY}" rel="noopener">Join our group</a></div></section>`;
+  h += `<section class="g-home" aria-label="Badminton guide"><div class="g-cta-k">FREE GUIDE · THE AQ TIMES × AMPQUARTZ BADMINTON CLUB</div><h2>How badminton works in Malaysia</h2><p>BWF, BAM and JHBA explained, what Bakat Baru, Amatur, Semi-Pro and Open mean, and which tournament category is yours.</p><div class="g-chips"><span>Bakat Baru</span><span>Amatur</span><span>Semi-Pro</span><span>Pro / Open</span></div><div class="g-home-b"><a class="btn full" href="/guide">Read the guide</a><a class="btn ghost-w full" href="/guide/badminton-circuits-ranking-points">New: circuits &amp; ranking points ›</a><a class="btn ghost-w" href="/aq-times-badminton-guide.pdf?v=47061125" download>⬇ PDF</a><a class="btn ghost-w" href="${COMMUNITY}" rel="noopener">Join our group</a></div></section>` + ORG_HUB.promo(false);
   h += top.slice(1).map((s) => storyItem(s, 'h3')).join('');
   h += `<p class="hint" style="margin-top:10px">More: <a href="/news/badminton">badminton</a> · <a href="/news/pickleball">pickleball</a> · <a href="/news/tennis">tennis</a></p>`;
   try {
@@ -438,6 +439,8 @@ async function sitemap() {
     ...ups.map((a) => [updateUrl(a), new Date(a.updated_at || a.created_at).toISOString(), 'weekly', '0.7']),
     [SITE + '/about', '2026-11-23T00:00:00.000Z', 'monthly', '0.6'],
     [SITE + '/tournaments', evMod, 'daily', '0.9'],
+    [SITE + '/organise', evMod, 'daily', '0.9'],
+    ...ORG_AREAS.map((a) => [`${SITE}/organise/${a}`, evMod, 'daily', '0.8']),
     ...GUIDE.G.pages.map((g) => [SITE + GUIDE.pathOf(g), GUIDE.G.updated + 'T00:00:00.000Z', 'monthly', g.slug ? '0.8' : '0.9']),
     ...hubs.map((h) => [SITE + h, evMod, 'daily', '0.8']),
     ...evs.map((e) => [SITE + evPath(e), iso(e.updated_at || e.created_at), 'daily', '0.8']),
@@ -488,6 +491,8 @@ async function llms() {
 - [Pickleball news](${SITE}/news/pickleball): Johor, Malaysia and Singapore pickleball
 - [Tennis news](${SITE}/news/tennis): tennis for Malaysian and Singaporean fans
 - [Tournaments & Events](${SITE}/tournaments): upcoming badminton, pickleball and tennis tournaments in Johor, Malaysia, Singapore and beyond, with official registration links
+- [Organiser Hub](${SITE}/organise): for tournament organisers in Johor (default), KL & Selangor and Singapore: the busiest venues ranked with stars, peak months and days, popular categories, typical entry fees, active sponsors, gaps in the market (data plus a clearly labelled AQ AI view), a tournament planner, a step-by-step guide to organising a tournament, and AmpQuartz Badminton Club partner benefits (sponsorship, collaboration, tournament data, ABC League ranking points)
+${ORG_AREAS.map((a) => `- [Organiser Hub: ${ORG_HUB.AREAS[a].label}](${SITE}/organise/${a})`).join('\n')}
 - [Tournaments in Johor](${SITE}/tournaments/johor) · [Badminton in Johor](${SITE}/tournaments/badminton-johor) · [Pickleball in Johor](${SITE}/tournaments/pickleball-johor) · [Malaysia](${SITE}/tournaments/malaysia) · [Singapore](${SITE}/tournaments/singapore)
 - [Tournaments as JSON](${SITE}/tournaments.json), [as a calendar](${SITE}/tournaments.ics), [as RSS](${SITE}/tournaments/feed.xml): every upcoming tournament with dates, venue, fees, categories, deadline, organiser and AQ Trust rating
 - [Badminton guide](${SITE}/guide) ([PDF](${SITE}/aq-times-badminton-guide.pdf?v=47061125)): how badminton works in Malaysia: BWF, BAM, JHBA, the Bakat Baru / Amatur / Semi-Pro / Open tournament levels, BAM ID vs BWF ID, BWF grades and prize money, and how to join the AmpQuartz Badminton Club
@@ -640,7 +645,7 @@ async function hubPage(slug) {
   ];
   let h = `<h1 class="seo-h1">${esc(title.split(':')[0])}</h1><p class="sum">${esc(lead)}</p><p class="hint">Updated ${esc(evDate(myToday()))}. <a href="/?tab=events">Open in the app</a> to filter by country, city, sport and organiser.</p>`;
   h += list.map((e) => evItem(e, orgs)).join('') || '';
-  h += hubNav(all, path) + sponsorHtml(await settingsMap()) + listYoursHtml() + faqHtml(faq);
+  h += hubNav(all, path) + ORG_HUB.promo(false) + sponsorHtml(await settingsMap()) + listYoursHtml() + faqHtml(faq);
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG,
     { '@type': 'CollectionPage', '@id': SITE + path, url: SITE + path, name: title.split(' | ')[0], description: lead, isPartOf: { '@id': SITE + '/#site' }, dateModified: new Date().toISOString(), about: { '@type': 'Thing', name: `${sp} tournaments` } },
     { '@type': 'ItemList', name: title.split(':')[0], numberOfItems: list.length, itemListElement: list.slice(0, 100).map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + evPath(e), name: e.title })) },
@@ -657,7 +662,7 @@ async function tournaments() {
   const title = 'Badminton & Pickleball Tournaments in Johor, Malaysia & Singapore 2027 | The AQ Times';
   const desc = `${list.length} upcoming badminton, pickleball and tennis tournaments, ${jb.length} in Johor: dates, venues, categories, entry fees, deadlines, organiser trust ratings and official registration links. Updated daily.`;
   let h = `<h1 class="seo-h1">Tournaments &amp; Events</h1><p class="sum">${esc(desc)}</p><p class="hint">Updated ${esc(evDate(myToday()))}. <a href="/?tab=events">Open in the app</a> to filter by country, city, sport and organiser.</p>`;
-  h += hubNav(list, '/tournaments');
+  h += hubNav(list, '/tournaments') + ORG_HUB.promo(false);
   for (const [name, g] of groups) if (g.length) h += `<div class="group">${name}</div>` + g.map((e) => evItem(e, orgs)).join('');
   if (!list.length) h += '<p class="p">No upcoming events listed yet.</p>';
   h += sponsorHtml(st) + listYoursHtml() + faqHtml(FAQ.tournaments);
@@ -701,7 +706,7 @@ async function eventOne(slug) {
     ${o ? `<a class="org-card" href="${esc(orgPath(o))}" style="text-decoration:none"><span class="org-k">ORGANISER</span><b>${esc(o.name)}</b><span class="org-s">${esc(trustText(o))}</span>${o.summary ? `<span class="org-s">${esc(o.summary)}</span>` : ''}<span class="ev-more">Profile and past tournaments ›</span></a>` : ''}
     <div class="ev-cta" style="margin-top:14px">${(reg || info) && !past ? `<a class="btn dark" href="${esc(reg || info)}" rel="noopener nofollow">${reg ? 'Official event &amp; registration' : 'Official event page'} ›</a>` : ''}${info && reg && info !== reg ? `<a class="ev-a" href="${esc(info)}" rel="noopener nofollow">More official information</a>` : ''}</div>
     <p class="hint" style="margin-top:10px">Details come from the organiser's published information and are checked daily. Confirm categories, fees and remaining slots with the organiser before paying. Last updated ${esc(day(e.updated_at || e.created_at))}.</p></article>`;
-  h += sponsorHtml(st, e.title) + faqHtml(faq);
+  h += sponsorHtml(st, e.title) + ORG_HUB.promo(false) + faqHtml(faq);
   const near = (await eventsList(300).catch(() => [])).filter((x) => x.id !== e.id && (x.country === e.country) && (evState(x) === evState(e) || x.city === e.city)).slice(0, 6);
   if (near.length) h += label(`More tournaments in ${city}`) + near.map((x) => evItem(x)).join('');
   h += `<p class="hint" style="margin-top:16px"><a href="/tournaments">← All tournaments &amp; events</a></p>`;
@@ -724,7 +729,7 @@ async function organiserPage(slug) {
   const desc = `${o.name}: tournament organiser profile. ${trustText(o)}. ${up.length} upcoming and ${past.length} past tournaments on The AQ Times.${o.summary ? ' ' + o.summary : ''}`.slice(0, 300);
   let h = `<div class="org-k">ORGANISER</div><h1 class="seo-h1">${esc(o.name)}</h1><p class="sum">${esc(trustText(o))}. ${esc(o.summary || '')}</p>`;
   if (sg.checked) h += `<ul class="tb-l">${[[sg.sites >= 3, `Mentioned on ${sg.sites || 0} websites`], [sg.website, 'Has its own website'], [sg.facebook || sg.instagram, 'Public Facebook / Instagram page'], [sg.news > 0, `${sg.news || 0} news mentions`], [sg.past_events > 0, `${sg.past_events || 0} past tournaments found`], [sg.platform, 'Uses a proper registration platform'], [sg.contact, 'Publishes a contact']].map(([ok, txt]) => `<li class="${ok ? 'tb-ok' : 'tb-no'}">${ok ? '✓' : '–'} ${esc(txt)}</li>`).join('')}</ul><p class="hint">AQ Trust last checked ${esc(sg.checked)}. A guide from public information, not an endorsement.</p>`;
-  h += label(`Upcoming tournaments · ${up.length}`) + (up.map((e) => evItem(e)).join('') || '<p class="p">None listed right now.</p>');
+  h += ORG_HUB.partnerBox(true) + label(`Upcoming tournaments · ${up.length}`) + (up.map((e) => evItem(e)).join('') || '<p class="p">None listed right now.</p>');
   h += label(`Past tournaments · ${past.length}`, 'navy') + (past.map((e) => `<div class="past"><b>${esc(e.title)}</b><span>${esc(evRange(e))} · ${esc(evPlace(e))}</span>${okUrl(e.source_url) ? `<a href="${esc(e.source_url)}" rel="noopener nofollow">Source</a>` : ''}</div>`).join('') || '<p class="p">None found yet.</p>');
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG,
     { '@type': o.kind === 'official' ? 'SportsOrganization' : 'Organization', '@id': SITE + path, name: o.name, url: SITE + path, description: o.summary || undefined, sameAs: [o.website, o.facebook, o.instagram].filter(okUrl), areaServed: o.state || COUNTRY[o.country] || undefined,
@@ -773,6 +778,31 @@ async function llmsEvents() {
 }
 
 // ---------- badminton guide ----------
+// ---------- Organiser Hub ----------
+async function organiseRow(area, sport) {
+  try { const [r] = await db(`organizer_insights?select=*&id=eq.${encodeURIComponent(area + ':' + sport)}`); if (r && r.stats && r.stats.n != null) return r; } catch {}
+  // no saved insights yet: compute live from the events table (no AI view)
+  const [events, orgs] = await Promise.all([db('events?select=id,title,sport,level,start_date,end_date,city,state,country,venue,organizer,organizer_id,description,fee,prize,status,divisions,start_time,capacity,categories,history,reg_deadline,sponsors,entries&status=eq.published&limit=5000'), db('organizers?select=id,name,trust_level&limit=2000').catch(() => [])]);
+  return { stats: ORG_HUB.computeStats(events, orgs, area, sport), ai: {} };
+}
+const ORG_AREAS = Object.keys(ORG_HUB.AREAS);
+async function organisePage(area, sport) {
+  if (area && !ORG_AREAS.includes(area)) return null;
+  const a = area || 'johor', sp = ORG_HUB.SPORTS[sport] ? sport : 'all';
+  const row = await organiseRow(a, sp);
+  const path = area ? `/organise/${area}` : '/organise';
+  const L = ORG_HUB.AREAS[a].label;
+  const title = `How to organise a badminton or pickleball tournament in ${L}: venues, dates & data | The AQ Times`;
+  const s = row.stats || {};
+  const desc = `Organiser Hub for ${L}: the busiest tournament venues ranked, the best months and days, popular categories, entry fees, sponsors and gaps in the market from ${s.n || 0} tracked tournaments. Plus a free tournament planner and AmpQuartz Badminton Club partner benefits.`;
+  const json = [{ '@context': 'https://schema.org', '@graph': [ORG,
+    { '@type': 'WebPage', '@id': SITE + path, url: SITE + path, name: `Organiser Hub: ${L}`, description: desc, isPartOf: { '@id': SITE + '/#site' }, dateModified: s.computed_at || new Date().toISOString(), about: ['Organising sports tournaments', 'Badminton tournaments', 'Pickleball tournaments', L] },
+    { '@type': 'HowTo', name: 'How to organise a badminton tournament', step: ORG_HUB.HOWTO.map(([n, t], i) => ({ '@type': 'HowToStep', position: i + 1, name: n, text: t })) },
+    crumbs([['The AQ Times', '/'], ['Organiser Hub', '/organise'], ...(area ? [[L, path]] : [])]),
+    { '@type': 'FAQPage', mainEntity: ORG_HUB.FAQ.map(([q, a2]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a2 } })) }] }];
+  return page({ title, desc, path, body: `<div class="guide org-hub">${ORG_HUB.body(a, sp, row, false)}</div>`, json, section: 'Organiser Hub', robots: sp === 'all' ? INDEX : 'noindex, follow' });
+}
+
 async function guidePage(slug) {
   const p = GUIDE.pageOf(slug || '');
   if (!p) return null;
@@ -803,6 +833,8 @@ module.exports = async (req, res) => {
       case 'update': { const h = await updateOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Update not found | The AQ Times', desc: 'This update is no longer available.', path: '/updates', body: '<h1 class="seo-h1">This update is no longer available</h1><p class="p"><a href="/updates">See all AQ Smash updates</a></p>', robots: 'noindex' })); }
       case 'guide-frag': { const st = await settingsMap(); const h = GUIDE.body(qp.slug || '', st, true); return h ? send(200, 'text/html; charset=utf-8', h, 'public, max-age=300, s-maxage=600, stale-while-revalidate=86400') : send(404, 'text/plain; charset=utf-8', 'Not found'); }
       case 'guide': { const h = await guidePage(qp.slug || ''); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Guide page not found | The AQ Times', desc: 'This guide page does not exist.', path: '/guide', body: '<h1 class="seo-h1">Guide page not found</h1><p class="p"><a href="/guide">How badminton works in Malaysia</a></p>', robots: 'noindex' })); }
+      case 'organise-frag': { const a = ORG_AREAS.includes(qp.area) ? qp.area : 'johor', sp = ORG_HUB.SPORTS[qp.sport] ? qp.sport : 'all'; return send(200, 'text/html; charset=utf-8', ORG_HUB.body(a, sp, await organiseRow(a, sp), true), 'public, max-age=300, s-maxage=600, stale-while-revalidate=86400'); }
+      case 'organise': { const h = await organisePage(qp.area || '', qp.sport || 'all'); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Page not found | The AQ Times', desc: 'This Organiser Hub page does not exist.', path: '/organise', body: '<h1 class="seo-h1">Page not found</h1><p class="p"><a href="/organise">Organiser Hub</a></p>', robots: 'noindex' })); }
       case 'tournaments': return send(200, 'text/html; charset=utf-8', await tournaments());
       case 'event': { const h = await eventOne(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Page not found | The AQ Times', desc: 'This event or page is not listed.', path: '/tournaments', body: '<h1 class="seo-h1">This event is no longer listed</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }
       case 'organiser': { const h = await organiserPage(qp.slug); if (h && h.redirect) return redirect(h.redirect); return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/html; charset=utf-8', page({ title: 'Organiser not found | The AQ Times', desc: 'This organiser is no longer listed.', path: '/tournaments', body: '<h1 class="seo-h1">Organiser not found</h1><p class="p"><a href="/tournaments">See all tournaments &amp; events</a></p>', robots: 'noindex' })); }

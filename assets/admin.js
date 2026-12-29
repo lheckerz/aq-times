@@ -38,7 +38,7 @@ async function linkPreview(url) {
 // ---------- data ----------
 async function loadAll() {
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
-  const [a, s, t, f, st, ad, le, ev] = await Promise.all([
+  const [a, s, t, f, st, ad, le, ev, ol] = await Promise.all([
     sb.from('announcements').select('*').order('featured', { ascending: false }).order('created_at', { ascending: false }),
     sb.from('stories').select('*').neq('cat', 'johor').order('news_at', { ascending: false }).limit(150),
     sb.from('ticker').select('*').order('sort').order('created_at'),
@@ -47,7 +47,9 @@ async function loadAll() {
     sb.from('admins').select('*').order('added_at'),
     sb.from('learn_events').select('kind,ref,created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(500),
     sb.from('events').select('*').gte('start_date', new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)).order('start_date').limit(500),
+    sb.from('organizer_leads').select('*').order('created_at', { ascending: false }).limit(100),
   ]);
+  S.leads = ol.data || [];
   S.events = ev.data || [];
   S.anns = a.data || []; S.stories = s.data || []; S.ticker = t.data || []; S.feed = f.data || [];
   S.settings = Object.fromEntries((st.data || []).map((r) => [r.key, r.value]));
@@ -343,6 +345,8 @@ function moreView() {
     <label class="field"><span class="sr">Feed update</span><input id="feedIn" maxlength="200" placeholder="e.g. Doors open at 10am tomorrow"></label>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="field"><span class="sr">Section</span><select id="feedCat">${Object.entries(CATS).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join('')}</select></label><button type="button" class="btn" data-act="feed-add">Push live</button></div>
     ${S.feed.slice(0, 6).map((f) => `<div style="display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px"><span style="flex:0 0 46px;font:700 11px var(--sans);color:var(--muted)">${feedWhen(f.created_at)}</span><input class="inl" data-edit-feed="${f.id}" maxlength="200" value="${esc(f.text)}" aria-label="Edit feed item"><button type="button" class="btn ghost sm" style="width:44px" data-act="feed-del:${f.id}" aria-label="Delete">×</button></div>`).join('')}</section>
+  <section class="box2"><h2 class="h2">Organiser leads · ${(S.leads || []).length}</h2><p class="hint" style="margin:-8px 0 0">Organisers who filled in the form on the Organiser Hub (aqtimes.news/organise).</p>
+    ${(S.leads || []).length ? S.leads.map((l) => `<div style="border-bottom:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(l.name)}</b>${l.organisation ? ' · ' + esc(l.organisation) : ''}<div class="hint" style="margin:2px 0">${esc(new Date(l.created_at).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' }))} · ${esc(l.area || '')} · ${esc(l.sport || '')}${(l.interest || []).length ? ' · ' + esc(l.interest.join(', ')) : ''}</div>${l.message ? `<div style="font-size:13px">${esc(l.message)}</div>` : ''}<a class="btn sm" style="margin-top:6px;display:inline-flex" target="_blank" rel="noopener" href="https://wa.me/${esc(String(l.whatsapp || '').replace(/[^\d]/g, '').replace(/^0/, '60'))}">WhatsApp ${esc(l.whatsapp)}</a></div><button type="button" class="btn ghost sm" style="width:44px" data-act="lead-del:${l.id}" aria-label="Delete">×</button></div>`).join('') : '<p class="hint">No leads yet.</p>'}</section>
   <section class="box2"><h2 class="h2">Community links</h2><p class="hint" style="margin:-8px 0 0">Used by buttons across the app and the badminton guide.</p>
     <label class="field">Telegram updates channel<input id="setTg" inputmode="url" placeholder="https://t.me/…" value="${esc(S.settings.telegram_updates || '')}"></label>
     <label class="field">WhatsApp channel (optional)<input id="setWaCh" inputmode="url" placeholder="https://whatsapp.com/channel/…" value="${esc(S.settings.whatsapp_channel || '')}"></label>
@@ -603,6 +607,7 @@ document.addEventListener('click', async (e) => {
     case 'tick-add': { const v = $('#tickIn').value.trim(); if (!v) return toast('Type a headline first'); const { error } = await sb.from('ticker').insert({ text: v, sort: S.ticker.length + 1 }); if (!fail(error)) { await refresh(); toast('Added to ticker ✓'); } break; }
     case 'tick-del': { const { error } = await sb.from('ticker').delete().eq('id', id); if (!fail(error)) { await refresh(); toast('Headline removed'); } break; }
     case 'feed-add': { const v = $('#feedIn').value.trim(); if (!v) return toast('Type an update first'); const { error } = await sb.from('feed').insert({ text: v, cat: $('#feedCat').value }); if (!fail(error)) { await refresh(); toast('Pushed to the live feed ✓'); } break; }
+    case 'lead-del': { const { error } = await sb.from('organizer_leads').delete().eq('id', id); if (!fail(error)) { await refresh(); toast('Removed'); } break; }
     case 'feed-del': { const { error } = await sb.from('feed').delete().eq('id', id); if (!fail(error)) { await refresh(); toast('Removed'); } break; }
     case 'links-save': {
       const tg = $('#setTg').value.trim(), ch = $('#setWaCh').value.trim();

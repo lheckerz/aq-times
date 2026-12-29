@@ -158,9 +158,11 @@ async function enrichOne(token, e) {
     try {
       const text = (await readPage(url)).slice(0, 14000);
       const sys = `You read a sports tournament web page and pull out facts for a listings site. Use ONLY what the page states; leave a field empty if it is not stated. Never invent numbers.
-Return JSON only: {"divisions":[{"name":"category / division name","fee":"e.g. RM238 per pair","spots":"e.g. 32 pairs, or empty"}],"fee":"short fee summary, e.g. RM88–RM338 per pair","prize":"prize pool if stated","start_time":"e.g. 8.00am","capacity":"total entries/slots if stated","categories":"one line listing the category types, e.g. Men's/Women's/Mixed doubles, U10–U12 juniors","contact":"name and phone if stated","organizer":"organising club, company or association if stated","reg_deadline":"YYYY-MM-DD if stated","reg_url":"the direct registration link if the page links to one","description":"2 factual sentences summarising the tournament"}`;
+Return JSON only: {"divisions":[{"name":"category / division name","fee":"e.g. RM238 per pair","spots":"e.g. 32 pairs, or empty"}],"fee":"short fee summary, e.g. RM88–RM338 per pair","prize":"prize pool if stated","start_time":"e.g. 8.00am","capacity":"total entries/slots if stated","categories":"one line listing the category types, e.g. Men's/Women's/Mixed doubles, U10–U12 juniors","contact":"name and phone if stated","organizer":"organising club, company or association if stated","reg_deadline":"YYYY-MM-DD if stated","reg_url":"the direct registration link if the page links to one","description":"2 factual sentences summarising the tournament","sponsors":["brand or company names the page lists as sponsors, partners or prize sponsors"],"entries":"number of players/pairs/teams registered or expected, if stated"}`;
       patch = json(await ai(token, [{ role: 'system', content: sys }, { role: 'user', content: `Tournament: ${e.title}\nPage: ${url}\n\n${text}` }]));
       if (Array.isArray(patch.divisions)) patch.divisions = patch.divisions.filter((d) => d && d.name).slice(0, 40).map((d) => ({ name: String(d.name).slice(0, 120), fee: String(d.fee || '').slice(0, 40), spots: String(d.spots || '').slice(0, 40) }));
+      if (Array.isArray(patch.sponsors)) patch.sponsors = patch.sponsors.map((x) => String(x || '').trim().slice(0, 60)).filter(Boolean).slice(0, 12); else delete patch.sponsors;
+      if (patch.entries != null) patch.entries = String(patch.entries).slice(0, 60);
       if (!patch.organizer && /thepicklebase/.test(url) && e.venue) patch.organizer = e.venue.split(' - ')[0].trim();
     } catch {}
   }
@@ -240,14 +242,35 @@ Return JSON only: {"events":[{"title":"","organizer":"","venue":"","city":"","st
   return { found: rows.length, ...(await ingest(rows)) };
 }
 
+// ---------- Organiser Hub insights: market stats per area x sport, plus a labelled AQ AI view ----------
+const ORG = require('./_lib/organise.js');
+async function insights(token) {
+  const [events, orgs] = await Promise.all([
+    rest('events?select=id,title,sport,level,start_date,end_date,city,state,country,venue,organizer,organizer_id,description,fee,prize,status,divisions,start_time,capacity,categories,history,reg_deadline,sponsors,entries&status=eq.published&limit=5000'),
+    rest('organizers?select=id,name,trust_level&limit=2000'),
+  ]);
+  const complete = (messages) => ai(token, messages);
+  const rows = [], out = {};
+  for (const area of Object.keys(ORG.AREAS)) for (const sport of Object.keys(ORG.SPORTS)) {
+    const stats = ORG.computeStats(events, orgs, area, sport);
+    let view = {};
+    // the AI view for the headline combinations only (keeps the run inside the time limit)
+    if (token && stats.n >= 3 && (sport === 'all' || area === 'johor')) view = await ORG.aiView(complete, stats).catch(() => ({}));
+    rows.push({ id: `${area}:${sport}`, area, sport, stats, ai: view });
+    out[`${area}:${sport}`] = { n: stats.n, ai: !!view.summary };
+  }
+  await rpc('organizer_insights_save', { p_rows: rows });
+  return out;
+}
+
 module.exports = async (req, res) => {
   const auth = req.headers.authorization || '';
   if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) { res.statusCode = 401; return res.end('unauthorized'); }
   const token = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   const report = {};
   const task = (new URL(req.url, 'https://aqtimes.news').searchParams.get('task')) || 'find';
-  if (task === 'enrich' || task === 'trust' || task === 'rallysport') {
-    try { report[task] = task === 'enrich' ? await enrich(token) : task === 'trust' ? await trust(token) : await rallysport(token); } catch (e) { report.error = String(e.message || e); }
+  if (task === 'enrich' || task === 'trust' || task === 'rallysport' || task === 'insights') {
+    try { report[task] = task === 'enrich' ? await enrich(token) : task === 'trust' ? await trust(token) : task === 'insights' ? await insights(token) : await rallysport(token); } catch (e) { report.error = String(e.message || e); }
     console.log('crawl-events', task, JSON.stringify(report));
     res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store');
     return res.end(JSON.stringify(report));
