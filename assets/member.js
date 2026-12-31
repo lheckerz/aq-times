@@ -3,7 +3,7 @@ import { sb, esc, $, BADGES, CATS, AREAS, visibleTo, fmtDateLong, sinceLabel, fe
 import { aiPanelHTML } from './ai.js';
 import { refresh as orgRefresh } from './organise.js';
 import { shareBarHTML, prefetchShare, doShare } from './share.js';
-import { ev, loadEvents, loadGeo, eventsView, eventsHomeHTML, shareEvent, setScope, setSport, setCity, setOrg, findEvent, fetchEvent, eventSheetHTML, fetchOrgEvents, orgSheetHTML } from './events.js';
+import { ev, loadEvents, loadGeo, eventsView, eventsHomeHTML, shareEvent, setScope, setSport, setCity, setOrg, findEvent, fetchEvent, eventSheetHTML, fetchOrgEvents, orgSheetHTML, eventPath } from './events.js';
 
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
@@ -254,7 +254,7 @@ async function openGuide(slug, push = true) {
   if (!/^[a-z0-9-]*$/.test(slug)) return;
   const first = state.guide !== slug;
   state.story = null; state.event = null; state.org = null; state.guide = slug;
-  if (push) history.pushState({ guide: slug || 'main' }, '', '#guide' + (slug ? '-' + slug : ''));
+  setUrl('/guide' + (slug ? '/' + slug : ''), { guide: slug || 'main' }, push);
   if (first) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'guide_view', guide_page: slug || 'main' }); } catch {} }
   renderSheet();
   if (first) { const b = $('#sheetBody'); if (b) b.scrollTop = 0; }
@@ -272,7 +272,7 @@ async function openOrganise(area = 'johor', sport = 'all', push = true) {
   if (!ORG_SPORTS.includes(sport)) sport = 'all';
   const key = `@org/${area}/${sport}`, first = state.guide !== key, fromHub = typeof state.guide === 'string' && state.guide.startsWith('@org/');
   state.story = null; state.event = null; state.org = null; state.guide = key;
-  if (push) { const h = '#organise-' + area + (sport === 'all' ? '' : '-' + sport); if (fromHub) history.replaceState({ guide: key }, '', h); else history.pushState({ guide: key }, '', h); }
+  { const u = '/organise' + (area === 'johor' ? '' : '/' + area) + (sport === 'all' ? '' : '?sport=' + sport); if (push && fromHub) { try { history.replaceState({ guide: key }, '', u); } catch {} } else setUrl(u, { guide: key }, push); }
   if (first) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'organiser_hub_view', org_area: area, org_sport: sport }); } catch {} }
   renderSheet();
   if (first && !fromHub) { const b = $('#sheetBody'); if (b) b.scrollTop = 0; }
@@ -285,7 +285,63 @@ async function openOrganise(area = 'johor', sport = 'all', push = true) {
 const orgHash = (h) => { const m = /^#organise-(johor|kuala-lumpur|singapore|malaysia)(?:-(badminton|pickleball))?$/.exec(h); return m && [m[1], m[2] || 'all']; };
 const orgPromo = () => `<button type="button" class="o-promo" data-act="organise:johor"><span class="o-promo-k">FOR ORGANISERS · NEW</span><b>Organising a tournament? Plan it with real data</b><span>Busiest venues, best dates, popular categories, gaps in the market, and partner with the AmpQuartz Badminton Club ›</span></button>`;
 
-function renderSheet() {
+// ---------- addresses ----------
+// An open sheet shows its public page address, the same page search engines index:
+//   /news/badminton/<headline>-<id> · /tournaments/<name>-<id> · /organisers/<name>-<id> · /guide/<page> · /organise/<area>
+// so what's in the address bar is readable, shareable and previews as that story. Older #story-<id> style links
+// still open (and are the in-app links used after a reload); they are swapped for the public address at once.
+const ID = '([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})';
+const ROUTES = {
+  story: [new RegExp(`^/news/[a-z-]+/(?:.*-)?${ID}$`, 'i'), new RegExp(`^#story-${ID}$`, 'i')],
+  event: [new RegExp(`^/tournaments/(?:.*-)?${ID}$`, 'i'), new RegExp(`^#event-${ID}$`, 'i')],
+  org: [new RegExp(`^/organisers/(?:.*-)?${ID}$`, 'i'), new RegExp(`^#org-${ID}$`, 'i')],
+};
+const orgPath = (o) => `/organisers/${String(o.name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'organiser'}-${o.id}`; // same rule as api/seo.js
+const homeUrl = () => (state.tab === 'today' ? '/' : '/?tab=' + state.tab);
+// which sheet the current address points at: ['story'|'event'|'org', id] · ['guide', slug] · ['organise', area, sport] · null
+function routeOf() {
+  const p = location.pathname.replace(/\/+$/, ''), h = location.hash;
+  for (const k of ['story', 'event', 'org']) { const m = ROUTES[k][0].exec(p) || ROUTES[k][1].exec(h); if (m) return [k, m[1].toLowerCase()]; }
+  let m = /^\/organi[sz]e(?:\/(johor|kuala-lumpur|singapore|malaysia))?$/.exec(p);
+  if (m) return ['organise', m[1] || 'johor', new URLSearchParams(location.search).get('sport') || 'all'];
+  m = orgHash(h); if (m) return ['organise', m[0], m[1]];
+  m = /^\/guide(?:\/([a-z0-9-]+))?$/.exec(p) || /^#guide(?:-([a-z0-9-]+))?$/.exec(h);
+  return m ? ['guide', m[1] || ''] : null;
+}
+function openRoute(r) {
+  const [kind, a, b] = r;
+  if (kind === 'organise') return openOrganise(a, b, false);
+  if (kind === 'guide') return openGuide(a, false);
+  state.guide = null;
+  if (kind === 'story') { state.event = null; state.org = null; return openStory(a, false); }
+  if (kind === 'org') { state.event = null; return openOrg(a, false); }
+  state.org = null; return openEvent(a, false);
+}
+// push: a new history entry, so Back closes the sheet. Otherwise the entry we're on just gets the public address.
+function setUrl(path, st, push) {
+  try {
+    if (push) history.pushState(st, '', path);
+    else if (location.pathname + location.search + location.hash !== path) history.replaceState(history.state, '', path);
+  } catch {}
+}
+// a reload must come back to the app with the same sheet open, not to the public web page (see common.js)
+window.aqReloadTo = () => {
+  const g = state.guide, at = homeUrl();
+  if (g != null) return at + (String(g).startsWith('@org/') ? '#organise-' + g.split('/').slice(1).join('-').replace(/-all$/, '') : '#guide' + (g ? '-' + g : ''));
+  return state.org ? at + '#org-' + state.org : state.event ? at + '#event-' + state.event : state.story ? at + '#story-' + state.story : null;
+};
+// the tab title and canonical link follow the open sheet, so bookmarks, history and the phone's share sheet get the story, not the front page
+const HEAD = { title: document.title, link: document.querySelector('link[rel="canonical"]') };
+HEAD.home = HEAD.link ? HEAD.link.href : '';
+function syncHead() {
+  const open = !$('#sheet').hidden, t = open && ($('#sheetTitle') || $('#sheetBody h1'));
+  const title = t ? t.textContent.trim() : '';
+  document.title = title ? `${title} | The AQ Times` : HEAD.title;
+  if (HEAD.link) HEAD.link.href = open && location.pathname !== '/' ? location.origin + location.pathname : HEAD.home;
+}
+
+function renderSheet() { drawSheet(); syncHead(); }
+function drawSheet() {
   const el = $('#sheet');
   if (state.guide != null) { const same = $('#sheetBody') && $('#sheetBody').dataset.id === 'g:' + state.guide; const top = same ? $('#sheetBody').scrollTop : 0; el.innerHTML = guideSheetHTML(state.guide); el.hidden = false; const b = $('#sheetBody'); b.dataset.id = 'g:' + state.guide; b.scrollTop = top; if (String(state.guide).startsWith('@org/')) orgRefresh(); return; }
   if (state.org && ev.orgs[state.org]) {
@@ -308,12 +364,12 @@ function renderSheet() {
 async function openStory(id, push = true) {
   if (!findStory(id)) {
     const { data } = await sb.from('stories').select('*').eq('id', id).eq('status', 'published').maybeSingle();
-    if (!data) { if (push === false) history.replaceState(null, '', location.pathname); return; }
+    if (!data) { if (push === false) history.replaceState(null, '', homeUrl()); return; }
     state.storyCache = data;
   }
   const first = state.story !== id;
   state.guide = null; state.story = id;
-  if (push) history.pushState({ story: id }, '', '#story-' + id);
+  setUrl(storyPath(findStory(id)), { story: id }, push);
   if (first) { const st = findStory(id); try { (window.dataLayer = window.dataLayer || []).push({ event: 'story_view', story_id: id, story_title: st && st.title, story_sport: st && st.cat, story_source: st && st.source }); } catch {} }
   state.storyLoading = false;
   renderSheet();
@@ -332,12 +388,12 @@ async function openStory(id, push = true) {
 }
 function closeStory() {
   if (history.state && (history.state.story || history.state.event || history.state.org || history.state.guide)) history.back();
-  else { state.story = null; state.event = null; state.org = null; state.guide = null; history.replaceState(null, '', location.pathname + location.search); renderSheet(); }
+  else { state.story = null; state.event = null; state.org = null; state.guide = null; history.replaceState(null, '', homeUrl()); renderSheet(); }
 }
 async function openOrg(id, push = true) {
-  if (!ev.orgs[id]) return;
+  if (!ev.orgs[id]) { if (!push) history.replaceState(null, '', homeUrl()); return; }
   state.guide = null; state.org = id; state.orgEvents = [];
-  if (push) history.pushState({ org: id }, '', '#org-' + id);
+  setUrl(orgPath(ev.orgs[id]), { org: id }, push);
   try { (window.dataLayer = window.dataLayer || []).push({ event: 'organiser_view', organiser_id: id, organiser_name: ev.orgs[id].name }); } catch {}
   renderSheet();
   state.orgEvents = await fetchOrgEvents(id);
@@ -345,20 +401,17 @@ async function openOrg(id, push = true) {
 }
 async function openEvent(id, push = true) {
   const e = await fetchEvent(id);
-  if (!e) { if (!push) history.replaceState(null, '', location.pathname + location.search); return; }
+  if (!e) { if (!push) history.replaceState(null, '', homeUrl()); return; }
   const first = state.event !== id;
   state.story = null; state.org = null; state.guide = null; state.event = id;
-  if (push) history.pushState({ event: id }, '', '#event-' + id);
+  setUrl(eventPath(e), { event: id }, push);
   if (first) { try { (window.dataLayer = window.dataLayer || []).push({ event: 'event_view', event_id: id, event_title: e.title, event_sport: e.sport, event_country: e.country }); } catch {} }
   renderSheet();
   if (first) { const b = $('#sheetBody'); if (b) b.scrollTop = 0; const back = $('#sheet .back'); if (back) back.focus({ preventScroll: true }); }
 }
 window.addEventListener('popstate', () => {
-  const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash), me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash), mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash), mg = /^#guide(?:-([a-z0-9-]+))?$/.exec(location.hash);
-  const og = orgHash(location.hash); if (og) { openOrganise(og[0], og[1], false); return; }
-  if (mg) { openGuide(mg[1] || '', false); return; }
-  state.guide = null;
-  if (m) { state.event = null; state.org = null; openStory(m[1], false); } else if (mo) { state.event = null; openOrg(mo[1], false); } else if (me) { state.org = null; openEvent(me[1], false); } else { state.story = null; state.event = null; state.org = null; renderSheet(); }
+  const r = routeOf();
+  if (r) openRoute(r); else { state.story = null; state.event = null; state.org = null; state.guide = null; renderSheet(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (state.story || state.event || state.org || state.guide != null)) closeStory(); });
 
@@ -379,7 +432,7 @@ document.addEventListener('click', (e) => {
   if (act === 'guide') { e.preventDefault(); openGuide(val); return; }
   if (act === 'organise') { e.preventDefault(); openOrganise(val || 'johor'); return; }
   if (act === 'org-area' || act === 'org-sport') { e.preventDefault(); const [, a0, s0] = String(state.guide || '@org/johor/all').split('/'); openOrganise(act === 'org-area' ? val : a0, act === 'org-sport' ? val : s0); return; }
-  if (act === 'ev-all') { e.preventDefault(); state.story = null; state.event = null; state.org = null; state.guide = null; state.tab = 'events'; if (history.state && (history.state.event || history.state.org || history.state.guide)) history.back(); else renderSheet(); render(); $('#scroll').scrollTop = 0; return; }
+  if (act === 'ev-all') { e.preventDefault(); state.story = null; state.event = null; state.org = null; state.guide = null; state.tab = 'events'; if (history.state && (history.state.event || history.state.org || history.state.guide)) history.back(); else { history.replaceState(null, '', homeUrl()); renderSheet(); } render(); $('#scroll').scrollTop = 0; return; }
   if (act === 'close-story') { closeStory(); return; }
   if (act === 'share') { const st = state.story && findStory(state.story); if (st) doShare(st, val); return; }
   if (act === 'ev-share') { shareEvent(val); return; }
@@ -435,7 +488,7 @@ async function checkAdmin() {
   await Promise.all([loadAnns(), loadStories(), loadTicker(), loadFeed(), loadSettings(), loadEvents(), loadGeo()]);
   ev.settings = state.settings;
   state.loaded = true; render();
-  { const m = /^#story-([0-9a-f-]{36})$/i.exec(location.hash); if (m) openStory(m[1], false); const me = /^#event-([0-9a-f-]{36})$/i.exec(location.hash); if (me) openEvent(me[1], false); const mo = /^#org-([0-9a-f-]{36})$/i.exec(location.hash); if (mo) openOrg(mo[1], false); const mg = /^#guide(?:-([a-z0-9-]+))?$/.exec(location.hash); if (mg) openGuide(mg[1] || '', false); const og = orgHash(location.hash); if (og) openOrganise(og[0], og[1], false); }
+  { const r = routeOf(); if (r) openRoute(r); }
   loadWeather().then(render);
   subscribe();
   checkAdmin();

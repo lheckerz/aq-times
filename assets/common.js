@@ -126,11 +126,19 @@ export const ICONS = {
   more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
 };
 
+// An open sheet shows its public page address (/news/..., /tournaments/...). Reloading that address would load the
+// public web page instead of the app, so the app sets window.aqReloadTo to say where to come back to: an in-app
+// link that reopens the same sheet. (A window hook, not an import, so a cached older copy of either file still works.)
+function reloadApp() {
+  let to = null; try { to = typeof window.aqReloadTo === 'function' && window.aqReloadTo(); } catch {}
+  if (to && location.pathname !== '/') location.replace(to); else location.reload();
+}
+
 // Pull down at the top of the page to refresh: clears the offline copy and reloads the newest version.
 export async function hardRefresh() {
   try { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))); } catch {}
   try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {}
-  location.reload();
+  reloadApp();
 }
 export function pullToRefresh(el) {
   if (!el || !('ontouchstart' in window)) return;
@@ -166,7 +174,7 @@ export function registerSW() {
   const apply = async () => {
     if (busy()) { pending = true; return; }
     try { if (reg) await reg.update(); } catch {}
-    location.reload();
+    reloadApp();
   };
   const check = async () => {
     const v = await live(); if (!v) return;
