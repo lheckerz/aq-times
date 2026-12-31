@@ -333,11 +333,12 @@ window.aqReloadTo = () => {
 // the tab title and canonical link follow the open sheet, so bookmarks, history and the phone's share sheet get the story, not the front page
 const HEAD = { title: document.title, link: document.querySelector('link[rel="canonical"]') };
 HEAD.home = HEAD.link ? HEAD.link.href : '';
+HEAD.site = HEAD.home ? new URL(HEAD.home).origin : location.origin; // always the real site, also on preview hosts
 function syncHead() {
   const open = !$('#sheet').hidden, t = open && ($('#sheetTitle') || $('#sheetBody h1'));
   const title = t ? t.textContent.trim() : '';
   document.title = title ? `${title} | The AQ Times` : HEAD.title;
-  if (HEAD.link) HEAD.link.href = open && location.pathname !== '/' ? location.origin + location.pathname : HEAD.home;
+  if (HEAD.link) HEAD.link.href = open && location.pathname !== '/' ? HEAD.site + location.pathname : HEAD.home;
 }
 
 function renderSheet() { drawSheet(); syncHead(); }
