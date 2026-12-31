@@ -252,6 +252,7 @@ function guideSheetHTML(slug) {
 async function openGuide(slug, push = true) {
   slug = slug === 'main' ? '' : (slug || '');
   if (!/^[a-z0-9-]*$/.test(slug)) return;
+  nav++;
   const first = state.guide !== slug;
   state.story = null; state.event = null; state.org = null; state.guide = slug;
   setUrl('/guide' + (slug ? '/' + slug : ''), { guide: slug || 'main' }, push);
@@ -270,6 +271,7 @@ const ORG_AREAS = ['johor', 'kuala-lumpur', 'singapore', 'malaysia'], ORG_SPORTS
 async function openOrganise(area = 'johor', sport = 'all', push = true) {
   if (!ORG_AREAS.includes(area)) area = 'johor';
   if (!ORG_SPORTS.includes(sport)) sport = 'all';
+  nav++;
   const key = `@org/${area}/${sport}`, first = state.guide !== key, fromHub = typeof state.guide === 'string' && state.guide.startsWith('@org/');
   state.story = null; state.event = null; state.org = null; state.guide = key;
   { const u = '/organise' + (area === 'johor' ? '' : '/' + area) + (sport === 'all' ? '' : '?sport=' + sport); if (push && fromHub) { try { history.replaceState({ guide: key }, '', u); } catch {} } else setUrl(u, { guide: key }, push); }
@@ -298,6 +300,9 @@ const ROUTES = {
 };
 const orgPath = (o) => `/organisers/${String(o.name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'organiser'}-${o.id}`; // same rule as api/seo.js
 const homeUrl = () => (state.tab === 'today' ? '/' : '/?tab=' + state.tab);
+// Every open/close takes a number. A story or event that finishes loading after the reader has moved on is dropped,
+// so it can't take over the screen or rewrite the address of whatever they opened next.
+let nav = 0;
 // which sheet the current address points at: ['story'|'event'|'org', id] · ['guide', slug] · ['organise', area, sport] · null
 function routeOf() {
   const p = location.pathname.replace(/\/+$/, ''), h = location.hash;
@@ -363,8 +368,10 @@ function drawSheet() {
 }
 
 async function openStory(id, push = true) {
+  const me = ++nav;
   if (!findStory(id)) {
     const { data } = await sb.from('stories').select('*').eq('id', id).eq('status', 'published').maybeSingle();
+    if (me !== nav) return;
     if (!data) { if (push === false) history.replaceState(null, '', homeUrl()); return; }
     state.storyCache = data;
   }
@@ -388,10 +395,12 @@ async function openStory(id, push = true) {
   }
 }
 function closeStory() {
+  nav++;
   if (history.state && (history.state.story || history.state.event || history.state.org || history.state.guide)) history.back();
   else { state.story = null; state.event = null; state.org = null; state.guide = null; history.replaceState(null, '', homeUrl()); renderSheet(); }
 }
 async function openOrg(id, push = true) {
+  nav++;
   if (!ev.orgs[id]) { if (!push) history.replaceState(null, '', homeUrl()); return; }
   state.guide = null; state.org = id; state.orgEvents = [];
   setUrl(orgPath(ev.orgs[id]), { org: id }, push);
@@ -401,7 +410,9 @@ async function openOrg(id, push = true) {
   if (state.org === id) renderSheet();
 }
 async function openEvent(id, push = true) {
+  const me = ++nav;
   const e = await fetchEvent(id);
+  if (me !== nav) return;
   if (!e) { if (!push) history.replaceState(null, '', homeUrl()); return; }
   const first = state.event !== id;
   state.story = null; state.org = null; state.guide = null; state.event = id;
@@ -412,7 +423,7 @@ async function openEvent(id, push = true) {
 }
 window.addEventListener('popstate', () => {
   const r = routeOf();
-  if (r) openRoute(r); else { state.story = null; state.event = null; state.org = null; state.guide = null; renderSheet(); }
+  if (r) openRoute(r); else { nav++; state.story = null; state.event = null; state.org = null; state.guide = null; renderSheet(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (state.story || state.event || state.org || state.guide != null)) closeStory(); });
 
@@ -433,13 +444,13 @@ document.addEventListener('click', (e) => {
   if (act === 'guide') { e.preventDefault(); openGuide(val); return; }
   if (act === 'organise') { e.preventDefault(); openOrganise(val || 'johor'); return; }
   if (act === 'org-area' || act === 'org-sport') { e.preventDefault(); const [, a0, s0] = String(state.guide || '@org/johor/all').split('/'); openOrganise(act === 'org-area' ? val : a0, act === 'org-sport' ? val : s0); return; }
-  if (act === 'ev-all') { e.preventDefault(); state.story = null; state.event = null; state.org = null; state.guide = null; state.tab = 'events'; if (history.state && (history.state.event || history.state.org || history.state.guide)) history.back(); else { history.replaceState(null, '', homeUrl()); renderSheet(); } render(); $('#scroll').scrollTop = 0; return; }
+  if (act === 'ev-all') { e.preventDefault(); nav++; state.story = null; state.event = null; state.org = null; state.guide = null; state.tab = 'events'; if (history.state && (history.state.event || history.state.org || history.state.guide)) history.back(); else { history.replaceState(null, '', homeUrl()); renderSheet(); } render(); $('#scroll').scrollTop = 0; return; }
   if (act === 'close-story') { closeStory(); return; }
   if (act === 'share') { const st = state.story && findStory(state.story); if (st) doShare(st, val); return; }
   if (act === 'ev-share') { shareEvent(val); return; }
   if (act === 'ev-scope') { setScope(val); render(); return; }
   if (act === 'ev-sport') { setSport(val); render(); return; }
-  if (act === 'tab') { const hadSheet = state.story || state.event || state.org || state.guide != null; state.story = null; state.event = null; state.org = null; state.guide = null; if (hadSheet) renderSheet(); state.tab = val; render(); $('#scroll').scrollTop = 0; try { history.replaceState(null, '', val === 'today' ? '/' : '/?tab=' + val); } catch {} }
+  if (act === 'tab') { nav++; const hadSheet = state.story || state.event || state.org || state.guide != null; state.story = null; state.event = null; state.org = null; state.guide = null; if (hadSheet) renderSheet(); state.tab = val; render(); $('#scroll').scrollTop = 0; try { history.replaceState(null, '', val === 'today' ? '/' : '/?tab=' + val); } catch {} }
   else if (act === 'open') {
     state.open[val] = !state.open[val];
     state.seen[val] = true; LS.set('aq.seen', state.seen); render();

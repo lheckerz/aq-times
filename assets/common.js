@@ -131,7 +131,9 @@ export const ICONS = {
 // link that reopens the same sheet. (A window hook, not an import, so a cached older copy of either file still works.)
 function reloadApp() {
   let to = null; try { to = typeof window.aqReloadTo === 'function' && window.aqReloadTo(); } catch {}
-  if (to && location.pathname !== '/') location.replace(to); else location.reload();
+  // same history entry and state (so Back still closes the sheet and returns to what was open before), pointed at the app
+  if (to && location.pathname !== '/') { try { history.replaceState(history.state, '', to); } catch {} }
+  location.reload();
 }
 
 // Pull down at the top of the page to refresh: clears the offline copy and reloads the newest version.
