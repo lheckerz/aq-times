@@ -151,6 +151,10 @@
       "destination": "/api/seo?page=sitemap"
     },
     {
+      "source": "/news-sitemap.xml",
+      "destination": "/api/seo?page=news-sitemap"
+    },
+    {
       "source": "/feed.xml",
       "destination": "/api/seo?page=feed"
     },

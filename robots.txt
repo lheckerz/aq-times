@@ -37,6 +37,10 @@ User-agent: Perplexity-User
 Allow: /
 Disallow: /admin
 
+User-agent: Googlebot-News
+Allow: /
+Disallow: /admin
+
 User-agent: Google-Extended
 Allow: /
 
@@ -81,3 +85,4 @@ Disallow: /admin
 
 # AI summaries: https://aqtimes.news/llms.txt and https://aqtimes.news/llms-full.txt
 Sitemap: https://aqtimes.news/sitemap.xml
+Sitemap: https://aqtimes.news/news-sitemap.xml

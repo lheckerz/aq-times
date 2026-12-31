@@ -29,6 +29,9 @@ const ORG = {
   parentOrganization: { '@id': SITE + '/#aqsmash' },
   knowsAbout: ['Badminton', 'Pickleball', 'Tennis', 'Johor Bahru sports', 'Malaysian badminton'],
   contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: '+60179172133', areaServed: 'MY', availableLanguage: ['en', 'ms', 'zh'] },
+  // Google News transparency: who publishes, how stories are made, how to ask for a correction (sections of /about)
+  publishingPrinciples: SITE + '/about#editorial',
+  correctionsPolicy: SITE + '/about#corrections',
 };
 const AQSMASH = {
   '@type': 'SportsOrganization', '@id': SITE + '/#aqsmash', name: 'AQ Smash', url: 'https://aqsmash.com/', sameAs: ['https://aqsmash.com/'],
@@ -43,7 +46,7 @@ const VENUES = ['Austin Sports Hub', 'Rally 7', 'Bubble Sports'];
 const FAQ = {
   about: [
     ['What is The AQ Times?', 'The AQ Times (aqtimes.news) is the free notice board and sports news page of the AQ Smash community in Johor Bahru, Malaysia. It shows official AQ Smash announcements plus badminton, pickleball and tennis news from Johor, Malaysia and Singapore, updated through the day with Johor stories first.'],
-    ['Who runs The AQ Times?', 'The AQ Times is published for the AQ Smash community. AQ Smash announcements are written by the AQ Smash team; news items are short summaries with the original outlet credited on each story.'],
+    ['Who runs The AQ Times?', 'The AQ Times is published by AQ Smash in Johor Bahru, Malaysia, for its racket sports community. AQ Smash announcements are written by the AQ Smash team; news items are short summaries of an outlet\'s article, with the outlet named and linked on each story.'],
     ['How often is The AQ Times updated?', 'News is collected automatically several times an hour. AQ Smash announcements appear the moment the team posts them, and the app shows new stories live without refreshing.'],
     ['What is AQ Smash?', 'AQ Smash is a racket sports community, events and retail brand in Johor Bahru, Malaysia. It is home of the AmpQuartz Badminton Club (4,000+ members), runs the premium PRIND flagship store and Malaysia\'s first Kumpoo flagship store in Mount Austin, and works with the Johor Badminton Association (JHBA) and PROTECH to support Johor state players and the community. Its AQ KOL creator team makes content for brands and businesses.'],
     ['How do I join AQ Smash or the AmpQuartz Badminton Club?', 'Join the AQ Smash WhatsApp community (link on every page of The AQ Times) to get session times, membership details and upcoming events, or message AQ Smash on WhatsApp at +60 17-917 2133.'],
@@ -71,6 +74,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const xml = (v) => String(v ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 const day = (d) => new Date(d).toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' });
+const dayTime = (d) => `${day(d)}, ${new Date(d).toLocaleTimeString('en-GB', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?(am|pm)$/i, (m, x) => ' ' + x.toUpperCase())} MYT`;
 const longDate = () => new Date().toLocaleDateString('en-GB', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
 const slugify = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'update';
 const updateUrl = (a) => `${SITE}/updates/${slugify(a.title)}-${a.id}`;
@@ -120,7 +124,7 @@ const INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video
 const joinBox = () => `<aside class="seo-join"><b>Play with the AQ Smash community</b><p>Join 4,000+ members of the AmpQuartz Badminton Club. Social sessions in Johor Bahru at ${esc(VENUES.join(', '))}. Growing into pickleball and tennis too.</p><a class="btn" href="${COMMUNITY}" rel="noopener">Join our WhatsApp community</a></aside>`;
 // Google shows about 155 characters of a description: cut at a word boundary so snippets never end mid-word
 const clampDesc = (d) => { d = String(d || '').replace(/\s+/g, ' ').trim(); if (d.length <= 158) return d; const c = d.slice(0, 155); return c.slice(0, c.lastIndexOf(' ')).replace(/[,;:\-–(]+$/, '') + '…'; };
-function page({ title, desc, path, body, json, robots = INDEX, image, type = 'website', published, modified, section }) {
+function page({ title, desc, path, body, json, robots = INDEX, image, type = 'website', published, modified, section, author, imageAlt }) {
   const url = SITE + path; desc = clampDesc(desc);
   return `<!doctype html>
 <html lang="en-MY">
@@ -148,11 +152,13 @@ function page({ title, desc, path, body, json, robots = INDEX, image, type = 'we
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(image || SITE + '/share.png')}">
+<meta property="og:image:alt" content="${esc(imageAlt || (image ? title : 'The AQ Times: your whole AQ day, on one page'))}">
 <meta property="og:locale" content="en_MY">
 ${published ? `<meta property="article:published_time" content="${esc(published)}">\n<meta property="article:modified_time" content="${esc(modified || published)}">\n` : ''}${section ? `<meta property="article:section" content="${esc(section)}">\n` : ''}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
-<meta name="geo.region" content="MY-01">
+<meta name="twitter:image" content="${esc(image || SITE + '/share.png')}">
+${author ? `<meta name="author" content="${esc(author)}">\n` : ''}<meta name="geo.region" content="MY-01">
 <meta name="geo.placename" content="Johor Bahru">
 <link rel="alternate" type="text/plain" title="LLM summary" href="${SITE}/llms.txt">
 <link rel="alternate" type="application/rss+xml" title="The AQ Times" href="${SITE}/feed.xml">
@@ -297,18 +303,19 @@ async function updateOne(slug) {
   const img = a.img_url && /^https:\/\//.test(a.img_url) ? a.img_url : '';
   let h = `<article class="seo-article"><span class="chip-row"><span class="ctag" style="background:#43A055;color:#12263F">${esc(a.tag || 'UPDATE')}</span></span>
     <h1 class="seo-h1">${esc(a.title)}</h1>
-    <div class="byline"><b>AQ Smash</b><span>·</span><time datetime="${esc(new Date(a.created_at).toISOString())}">${esc(day(a.created_at))}</time>${a.place ? `<span>·</span><span>${esc(a.place)}</span>` : ''}</div>
-    ${img ? `<img class="seo-img" src="${esc(img)}" alt="${esc(a.title)}" loading="lazy">` : ''}
+    <div class="byline"><b>By AQ Smash</b><span>·</span><time datetime="${esc(new Date(a.created_at).toISOString())}">${esc(dayTime(a.created_at))}</time>${a.place ? `<span>·</span><span>${esc(a.place)}</span>` : ''}</div>
+    ${img ? `<figure class="seo-fig"><img class="seo-img" src="${esc(img)}" alt="${esc(a.title)}" fetchpriority="high" decoding="async" onerror="this.parentNode.remove()"><figcaption>Photo: AQ Smash</figcaption></figure>` : ''}
     ${String(a.body || '').split(/\n{2,}/).map((p) => `<p class="sum">${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}
     ${href ? `<p style="margin-top:16px"><a class="btn" href="${esc(href)}" rel="noopener">${esc(a.cta_label || 'Find out more')}</a></p>` : ''}
     <p class="hint" style="margin-top:16px"><a href="/updates">← All AQ Smash updates</a></p></article>`;
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG,
-    { '@type': 'NewsArticle', '@id': SITE + path, mainEntityOfPage: SITE + path, headline: String(a.title).slice(0, 110), description: desc, articleBody: a.body,
-      datePublished: new Date(a.created_at).toISOString(), dateModified: new Date(a.updated_at || a.created_at).toISOString(), inLanguage: 'en-MY',
-      image: [img || SITE + '/share-wide.png'], author: { '@type': 'Organization', name: 'AQ Smash' }, publisher: { '@id': SITE + '/#org' },
+    { '@type': 'NewsArticle', '@id': SITE + path + '#article', mainEntityOfPage: { '@type': 'WebPage', '@id': SITE + path }, url: SITE + path, headline: String(a.title).slice(0, 110), description: desc, articleBody: a.body,
+      datePublished: new Date(a.created_at).toISOString(), dateModified: new Date(a.updated_at || a.created_at).toISOString(), inLanguage: 'en-MY', isAccessibleForFree: true, articleSection: 'AQ Smash',
+      image: [img || SITE + '/share-wide.png'], author: { '@type': 'Organization', name: 'AQ Smash', url: 'https://aqsmash.com/' }, publisher: { '@id': SITE + '/#org' }, isPartOf: { '@id': SITE + '/#site' },
+      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['.seo-h1', '.sum'] },
       contentLocation: a.place ? { '@type': 'Place', name: a.place } : { '@type': 'City', name: 'Johor Bahru' } },
     crumbs([['The AQ Times', '/'], ['AQ Smash updates', '/updates'], [a.title, path]])] }];
-  return page({ title: `${a.title} | AQ Smash, The AQ Times`, desc, path, body: h, json, image: img || undefined, type: 'article', published: iso(a.created_at), modified: iso(a.updated_at || a.created_at), section: 'AQ Smash' });
+  return page({ title: `${a.title} | AQ Smash, The AQ Times`, desc, path, body: h, json, image: img || undefined, type: 'article', published: iso(a.created_at), modified: iso(a.updated_at || a.created_at), section: 'AQ Smash', author: 'AQ Smash' });
 }
 
 const UUID = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -337,18 +344,22 @@ async function storyOne(sport, slug) {
   const l = lead(s.summary), pts = points(s.summary), more = paras(s.summary).slice(1);
   const name = sportName(s.cat), at = s.news_at || s.created_at;
   const img = s.image_url && /^https:\/\//.test(s.image_url) ? s.image_url : '';
+  // the outlet's own article: linked on the page so the original reporting gets the credit and the click
+  const srcUrl = /^https?:\/\//.test(s.source_url || '') ? s.source_url : '';
+  const srcDirect = srcUrl && !/news\.google\.com/.test(srcUrl) ? srcUrl : '';
+  let srcSite = ''; try { if (srcDirect) srcSite = new URL(srcDirect).origin + '/'; } catch {}
   const desc = snip && snip.hook ? clipText(`${snip.hook.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')} ${snip.points && snip.points[0] ? '· ' + snip.points[0] : ''}`, 190)
     : l ? firstSentence(l, 155) : `${name} news: ${s.title}. Summary and key points on The AQ Times.`;
   const shareData = snip && snip.hook ? snip : { hook: `${SPORT_EMOJI[s.cat] || '🏸'} ${s.title}`, points: (pts.length ? pts : l ? [l] : []).slice(0, 3).map((p) => clipText(p, 150)),
     club: 'Shared by the AmpQuartz Badminton Club community in Johor Bahru. Follow Malaysian and Johor badminton with us on The AQ Times.' };
   let h = `<article class="seo-article"><span class="chip-row"><span class="ctag">${esc(name.toUpperCase())}</span>${s.is_johor ? '<span class="jb">JOHOR</span>' : ''}</span>
     <h1 class="seo-h1">${esc(s.title)}</h1>
-    <div class="byline">${s.source ? `<b>${esc(s.source)}</b><span>·</span>` : ''}<time datetime="${esc(iso(at))}">${esc(day(at))}</time></div>
-    ${img ? `<img class="seo-img" src="${esc(img)}" alt="${esc(s.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    <div class="byline">${s.source ? `<b>${esc(s.source)}</b><span>·</span>` : ''}<time datetime="${esc(iso(at))}">${esc(dayTime(at))}</time></div>
+    ${img ? `<figure class="seo-fig"><img class="seo-img" src="${esc(img)}" alt="${esc(s.title)}" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">${s.source ? `<figcaption>Photo: ${esc(s.source)}</figcaption>` : ''}</figure>` : ''}
     <h2 class="seo-h2">Summary</h2>
     ${l ? `<p class="sum">${esc(l)}</p>` + more.map((p) => `<p class="sum">${esc(p)}</p>`).join('') : '<p class="sum">A summary for this story is being prepared. Open it in the app for the latest.</p>'}
     ${pts.length ? `<h2 class="seo-h2">Key points</h2><ul class="points">${pts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
-    ${s.source && l ? `<p class="credit">Summary by The AQ Times based on reporting by ${esc(s.source)}, ${esc(day(at))}.</p>` : ''}
+    ${s.source && l ? `<p class="credit">Summary by The AQ Times based on reporting by ${esc(s.source)}, ${esc(day(at))}.${srcUrl ? ` <a href="${esc(srcUrl)}" target="_blank" rel="noopener">Read the full story at ${esc(s.source)} ›</a>` : ''} · <a href="/about#editorial">How we make our summaries</a></p>` : ''}
     ${shareLinks(s, shareData)}
     <p style="margin-top:14px"><a class="btn sm" href="/#story-${esc(s.id)}">✦ Ask AQ AI about this story</a></p></article>`;
   if (related.length) h += `<h2 class="seo-h2" style="margin-top:22px">More ${esc(name.toLowerCase())} news</h2>` + related.map((x) => storyItem(x)).join('');
@@ -357,13 +368,14 @@ async function storyOne(sport, slug) {
     { '@type': 'NewsArticle', '@id': SITE + path + '#article', mainEntityOfPage: { '@type': 'WebPage', '@id': SITE + path }, url: SITE + path,
       headline: String(s.title).slice(0, 110), description: desc, articleSection: name, inLanguage: 'en-MY',
       datePublished: iso(at), dateModified: iso(s.published_at && new Date(s.published_at) > new Date(at) ? s.published_at : at), image: [img || SITE + '/share-wide.png'],
-      author: { '@type': 'Organization', name: s.source || 'The AQ Times' }, publisher: { '@id': SITE + '/#org' }, isPartOf: { '@id': SITE + '/#site' },
-      ...(s.source_url && /^https?:\/\//.test(s.source_url) && !/news\.google\.com/.test(s.source_url) ? { isBasedOn: s.source_url } : {}),
+      author: s.source ? { '@type': 'Organization', name: s.source, ...(srcSite ? { url: srcSite } : {}) } : { '@type': 'Organization', name: 'The AQ Times', url: SITE + '/about' },
+      publisher: { '@id': SITE + '/#org' }, isPartOf: { '@id': SITE + '/#site' }, isAccessibleForFree: true,
+      ...(srcDirect ? { isBasedOn: srcDirect, citation: srcDirect } : {}),
       ...(l ? { abstract: l } : {}), ...(pts.length ? { articleBody: [l, ...pts].join(' ') } : {}),
       about: [{ '@type': 'Thing', name }, ...(s.is_johor ? [{ '@type': 'Place', name: 'Johor, Malaysia' }] : [])],
       speakable: { '@type': 'SpeakableSpecification', cssSelector: ['.seo-h1', '.sum', '.points'] } },
     crumbs([['The AQ Times', '/'], ['News', '/news'], [name, `/news/${sportSlug(s.cat)}`], [s.title, path]])] }];
-  return page({ title: `${s.title} | ${name} News, The AQ Times`, desc, path, body: h, json, image: img || undefined, type: 'article', published: iso(at), modified: iso(s.published_at && new Date(s.published_at) > new Date(at) ? s.published_at : at), section: name,
+  return page({ title: `${s.title} | ${name} News, The AQ Times`, desc, path, body: h, json, image: img || undefined, type: 'article', published: iso(at), modified: iso(s.published_at && new Date(s.published_at) > new Date(at) ? s.published_at : at), section: name, author: s.source || 'The AQ Times',
     robots: indexable(s) ? INDEX : 'noindex, follow' });
 }
 
@@ -384,6 +396,15 @@ async function about() {
     <li><b>AQ KOL</b>, the AQ Smash creator team, makes content for brands and businesses.</li></ul>
     <p class="p"><a class="btn" href="${COMMUNITY}" rel="noopener">Join the AQ Smash WhatsApp community</a></p>
     <p class="p">Enquiries: WhatsApp <a href="${esc(waLink('Hi AQ Smash! I found you on The AQ Times.'))}" rel="noopener">+60 17-917 2133</a> · Website <a href="https://aqsmash.com/" rel="noopener">aqsmash.com</a></p>`;
+  h += `<h2 class="seo-h2" id="editorial">How The AQ Times is made</h2>
+    <ul class="points"><li><b>Publisher.</b> The AQ Times is published by AQ Smash in Johor Bahru, Malaysia, for its racket sports community.</li>
+    <li><b>AQ Smash updates</b> are written and posted by the AQ Smash team. They are our own announcements.</li>
+    <li><b>News stories</b> are collected automatically through the day from public news feeds. Each story page is a short summary: the opening and the key points taken from the outlet's own article. The outlet is named on every story and the page links to the full article. We do not present these as our own reporting.</li>
+    <li><b>Photos</b> on news stories belong to the outlet named in the caption.</li>
+    <li><b>AQ AI</b> answers in the app are written by an AI model and labelled as such. They can contain mistakes, so check anything important against the original article.</li>
+    <li><b>Tournament listings</b> are collected from organisers' public pages. Always confirm dates, fees and registration on the organiser's official page.</li></ul>
+    <h2 class="seo-h2" id="corrections">Corrections and removals</h2>
+    <p class="p">To report a mistake, or to ask for a story or photo to be changed or removed, message the AQ Smash team on WhatsApp at <a href="${esc(waLink('Hi AQ Smash, I would like to report a correction on The AQ Times.'))}" rel="noopener">+60 17-917 2133</a> with the link to the page.</p>`;
   h += faqHtml(FAQ.about.concat(FAQ.badminton.slice(0, 1)), 'Frequently asked questions');
   const json = [{ '@context': 'https://schema.org', '@graph': [ORG, AQSMASH,
     { '@type': 'AboutPage', '@id': SITE + '/about', url: SITE + '/about', name: title, description: desc, inLanguage: 'en-MY', isPartOf: { '@id': SITE + '/#site' }, about: [{ '@id': SITE + '/#org' }, { '@id': SITE + '/#aqsmash' }] },
@@ -439,7 +460,7 @@ async function sitemap() {
     ...Object.keys(SPORTS).map((k) => [`${SITE}/news/${k}`, newsMod, 'hourly', '0.9']),
     [SITE + '/updates', ups[0] ? new Date(ups[0].updated_at || ups[0].created_at).toISOString() : now, 'daily', '0.8'],
     ...ups.map((a) => [updateUrl(a), new Date(a.updated_at || a.created_at).toISOString(), 'weekly', '0.7']),
-    [SITE + '/about', '2026-11-23T00:00:00.000Z', 'monthly', '0.6'],
+    [SITE + '/about', '2026-12-31T00:00:00.000Z', 'monthly', '0.6'],
     [SITE + '/tournaments', evMod, 'daily', '0.9'],
     [SITE + '/organise', evMod, 'daily', '0.9'],
     ...ORG_AREAS.map((a) => [`${SITE}/organise/${a}`, evMod, 'daily', '0.8']),
@@ -452,14 +473,27 @@ async function sitemap() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, m, f, p]) => `  <url><loc>${xml(u)}</loc><lastmod>${m}</lastmod><changefreq>${f}</changefreq><priority>${p}</priority></url>`).join('\n')}\n</urlset>\n`;
 }
 
+// Google News sitemap: only what was published in the last 2 days, each with its publication date and headline.
+// (https://support.google.com/news/publisher-center/answer/9606710) AQ Smash updates are our own articles; news stories are summaries.
+async function newsSitemap() {
+  const [ups, list] = await Promise.all([updates(100), stories(null, 200)]);
+  const since = Date.now() - 2 * 864e5;
+  const items = [
+    ...ups.filter((a) => new Date(a.created_at).getTime() >= since).map((a) => ({ l: updateUrl(a), at: a.created_at, t: a.title })),
+    ...list.filter((s) => indexable(s) && new Date(s.news_at || s.created_at).getTime() >= since).map((s) => ({ l: storyUrl(s), at: s.news_at || s.created_at, t: s.title })),
+  ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 1000);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${items.map((i) => `  <url><loc>${xml(i.l)}</loc><news:news><news:publication><news:name>The AQ Times</news:name><news:language>en</news:language></news:publication><news:publication_date>${iso(i.at)}</news:publication_date><news:title>${xml(i.t)}</news:title></news:news></url>`).join('\n')}\n</urlset>\n`;
+}
+
 async function feed() {
   const [ups, list] = await Promise.all([updates(20), stories(null, 30)]);
   const items = [
-    ...ups.map((a) => ({ t: a.title, l: updateUrl(a), d: a.body, at: a.created_at, c: 'AQ Smash', g: 'update-' + a.id })),
-    ...list.map((s) => ({ t: s.title, l: storyUrl(s), d: firstSentence(lead(s.summary), 240) + (s.source ? ` (via ${s.source})` : ''), at: s.news_at || s.created_at, c: (SPORTS[SLUG_OF[s.cat]] || SPORTS.badminton).name, g: 'story-' + s.id })),
+    ...ups.map((a) => ({ t: a.title, l: updateUrl(a), d: a.body, at: a.created_at, c: 'AQ Smash', g: 'update-' + a.id, by: 'AQ Smash', img: /^https:\/\//.test(a.img_url || '') ? a.img_url : '' })),
+    // only stories with a real summary (the same ones that are indexable), so no item has an empty description
+    ...list.filter(indexable).map((s) => ({ t: s.title, l: storyUrl(s), d: firstSentence(lead(s.summary), 240) + (s.source ? ` (via ${s.source})` : ''), at: s.news_at || s.created_at, c: (SPORTS[SLUG_OF[s.cat]] || SPORTS.badminton).name, g: 'story-' + s.id, by: s.source || 'The AQ Times', img: /^https:\/\//.test(s.image_url || '') ? s.image_url : '' })),
   ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 50);
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
 <channel>
 <title>The AQ Times</title>
 <link>${SITE}/</link>
@@ -468,7 +502,7 @@ async function feed() {
 <language>en-my</language>
 <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 <image><url>${SITE}/icon-512.png</url><title>The AQ Times</title><link>${SITE}/</link></image>
-${items.map((i) => `<item><title>${xml(i.t)}</title><link>${xml(i.l)}</link><guid isPermaLink="false">${xml(i.g)}</guid><category>${xml(i.c)}</category><pubDate>${new Date(i.at).toUTCString()}</pubDate><description>${xml(i.d)}</description></item>`).join('\n')}
+${items.map((i) => `<item><title>${xml(i.t)}</title><link>${xml(i.l)}</link><guid isPermaLink="false">${xml(i.g)}</guid><category>${xml(i.c)}</category><dc:creator>${xml(i.by)}</dc:creator><pubDate>${new Date(i.at).toUTCString()}</pubDate><description>${xml(i.d)}</description>${i.img ? `<media:content url="${esc(i.img)}" medium="image"/>` : ''}</item>`).join('\n')}
 </channel>
 </rss>
 `;
@@ -484,7 +518,8 @@ async function llms() {
 - Coverage: badminton (BAM, BWF tour, Malaysian and Singaporean players), pickleball, tennis; local Johor clubs, courts and events
 - Updated: news automatically through the day; announcements when the AQ Smash team posts them
 - Language: English (Malaysia)
-- News items are short summaries credited to the original outlet named on each item.
+- News items are short summaries credited and linked to the original outlet named on each item; AQ Smash updates are original announcements by the AQ Smash team. How it is made and how to request a correction: ${SITE}/about#editorial
+- Feeds: [RSS](${SITE}/feed.xml), [sitemap](${SITE}/sitemap.xml), [news sitemap, last 2 days](${SITE}/news-sitemap.xml)
 
 ## Sections
 
@@ -847,6 +882,7 @@ module.exports = async (req, res) => {
       case 'events-ics': return send(200, 'text/calendar; charset=utf-8', await eventsIcs());
       case 'events-json': return send(200, 'application/json; charset=utf-8', await eventsJson());
       case 'sitemap': return send(200, 'application/xml; charset=utf-8', await sitemap());
+      case 'news-sitemap': return send(200, 'application/xml; charset=utf-8', await newsSitemap());
       case 'feed': return send(200, 'application/rss+xml; charset=utf-8', await feed());
       case 'llms': return send(200, 'text/plain; charset=utf-8', await llms());
       default: return send(404, 'text/plain; charset=utf-8', 'Not found');
