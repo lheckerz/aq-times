@@ -315,7 +315,7 @@ async function updateOne(slug) {
       speakable: { '@type': 'SpeakableSpecification', cssSelector: ['.seo-h1', '.sum'] },
       contentLocation: a.place ? { '@type': 'Place', name: a.place } : { '@type': 'City', name: 'Johor Bahru' } },
     crumbs([['The AQ Times', '/'], ['AQ Smash updates', '/updates'], [a.title, path]])] }];
-  return page({ title: `${a.title} | AQ Smash, The AQ Times`, desc, path, body: h, json, image: img || undefined, type: 'article', published: iso(a.created_at), modified: iso(a.updated_at || a.created_at), section: 'AQ Smash', author: 'AQ Smash' });
+  return page({ title: `${a.title} | AQ Smash, The AQ Times`, desc, path, body: h, json, image: img || undefined, type: 'article', published: iso(a.created_at), modified: iso(a.updated_at || a.created_at), section: 'AQ Smash', author: 'AQ Smash', imageAlt: a.title });
 }
 
 const UUID = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -375,7 +375,7 @@ async function storyOne(sport, slug) {
       about: [{ '@type': 'Thing', name }, ...(s.is_johor ? [{ '@type': 'Place', name: 'Johor, Malaysia' }] : [])],
       speakable: { '@type': 'SpeakableSpecification', cssSelector: ['.seo-h1', '.sum', '.points'] } },
     crumbs([['The AQ Times', '/'], ['News', '/news'], [name, `/news/${sportSlug(s.cat)}`], [s.title, path]])] }];
-  return page({ title: `${s.title} | ${name} News, The AQ Times`, desc, path, body: h, json, image: img || undefined, type: 'article', published: iso(at), modified: iso(s.published_at && new Date(s.published_at) > new Date(at) ? s.published_at : at), section: name, author: s.source || 'The AQ Times',
+  return page({ title: `${s.title} | ${name} News, The AQ Times`, desc, path, body: h, json, image: img || undefined, type: 'article', published: iso(at), modified: iso(s.published_at && new Date(s.published_at) > new Date(at) ? s.published_at : at), section: name, author: s.source || 'The AQ Times', imageAlt: s.title,
     robots: indexable(s) ? INDEX : 'noindex, follow' });
 }
 
