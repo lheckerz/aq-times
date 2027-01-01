@@ -30,6 +30,9 @@ YOUR JOB
 ACCURACY (never break these)
 - Use the story details provided plus well-established general knowledge. Never invent scores, dates, quotes, decisions, rankings or statements.
 - If you are not certain of a name, date, number or result, leave it out or say you're not sure. A shorter correct answer is always better than a detailed wrong one.
+- PEOPLE'S NAMES: use each person exactly as the story names them. Never expand a short name or nickname into a full name, never add titles (Datuk, Datuk Seri, Dr, Tan Sri) the story does not give, and never say one person is "also known as" or "often referred to as" someone else. Two different names are two different people. If the story gives only a short name (e.g. "Kay Bin"), keep it short, or use the full name only if it appears in the story details.
+- PEOPLE'S ROLES: describe someone's job only as the story states it (e.g. "national junior singles coach"). If the story does not say, do not guess; say their role isn't given.
+- If the story details are only a headline, say the details are limited, explain only what the headline itself says plus general background about the organisations involved, and do not describe or identify the people beyond the names in the headline.
 - The news may be newer than your knowledge. For anything that happened after the story or that you are unsure of, say so plainly ("the latest reports say…", "this hasn't been confirmed yet").
 - Never present a plan or idea as something that has already happened, and never claim AQ Smash or ABC has an official partnership, sponsorship, statement or role beyond the FACTS list.
 
@@ -66,7 +69,7 @@ function storyContext(s, related = []) {
     `Headline: ${s.title}`,
     `Sport: ${s.sport}${s.is_johor ? ' (Johor story)' : ''}`,
     `Source: ${s.source || 'unknown'} · Date: ${s.date}`,
-    `Summary and key points:\n${s.summary || '(no summary available yet; rely on the headline and say details are limited)'}`,
+    `Summary and key points:\n${s.summary || '(no summary available yet: only the headline is known. Do not guess who the people in the headline are or what their roles are.)'}`,
     related.length ? `Other recent headlines on The AQ Times (for context only):\n${related.map((r) => `- ${r}`).join('\n')}` : '',
   ].filter(Boolean).join('\n');
 }
